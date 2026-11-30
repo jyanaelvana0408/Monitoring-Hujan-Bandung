@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RainPlan Bandung | B07</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="header">
+        <div class="logo">B07</div>
+        <div class="header-title">RainPlan Bandung</div>
+        <button class="login-btn" type="button">Login</button>
+    </header>
+
+    <main class="app">
+        <section class="welcome">
+            <div class="welcome-text">
+                <p class="subtitle">B07 · RAINFALL ANALYZER</p>
+                <h1>Rencanakan aktivitasmu,<br>cek hujannya dulu!</h1>
+                <p class="description">
+                    Bantu rencanakan kegiatan di Bandung berdasarkan prediksi cuaca.
+                </p>
+            </div>
+
+            <img class="character-art" src="karakter1.png" alt="Karakter RainPlan">
+        </section>
+
+        <section class="dashboard">
+            <article class="panel schedule-panel">
+                <h2>Atur Jadwal</h2>
+                <label for="activity-date">Tanggal</label>
+                <input id="activity-date" type="date">
+
+                <label for="activity-time">Waktu kegiatan</label>
+                <select id="activity-time">
+                    <option value="">Pilih waktu</option>
+                    <option>06.00–09.00</option>
+                    <option>09.00–12.00</option>
+                    <option>12.00–15.00</option>
+                    <option>15.00–18.00</option>
+                    <option>18.00–21.00</option>
+                </select>
+
+                <button id="predict-btn" class="primary-btn" type="button">Cek Prediksi</button>
+                <p class="hint">Fitur prediksi akan disambungkan setelah tampilan selesai.</p>
+            </article>
+
+            <article class="panel map-panel">
+                <h2>Peta Bandung</h2>
+<div class="map-placeholder">
+    <iframe
+        src="https://maps.google.com/maps?q=Bandung&output=embed"
+        width="100%"
+        height="300"
+        style="border:0;"
+        loading="lazy"
+        allowfullscreen>
+    </iframe>
+                </div>
+<button id="location-btn" class="secondary-btn" type="button">
+    Gunakan Lokasi Saya
+</button>
+            </article>
+
+            <article class="panel character-panel">
+                <h2>Pilih Karakter</h2>
+                <div class="character-options">
+                    <button class="character-option selected" type="button">
+                        <img src="karakter1.png" alt="Karakter 1">
+                        <span>Tersedia</span>
+                    </button>
+
+                    <div class="character-option unavailable">
+                        <span class="coming-soon">Coming<br>soon</span>
+                        <span>Karakter 2</span>
+                    </div>
+
+                    <div class="character-option unavailable">
+                        <span class="coming-soon">Coming<br>soon</span>
+                        <span>Karakter 3</span>
+                    </div>
+
+                    <div class="character-option unavailable">
+                        <span class="coming-soon">Coming<br>soon</span>
+                        <span>Karakter 4</span>
+                    </div>
+                </div>
+            </article>
+
+            <article class="panel weather-panel">
+                <h2>Jadwal Cuaca</h2>
+                <div class="weather-placeholder" id="weather-result">
+<p id="status"></p>
+                    <p>Hasil prediksi cuaca akan muncul di sini.</p>
+                </div>
+            </article>
+        </section>
+    </main>
+
+    <footer>B07 · RainPlan Bandung</footer>
+
+    <script src="script.js"></script>
+</body>
+</html>
+.map-placeholder {
+    width: 100%;
+    height: 300px;
+    overflow: hidden;
+    border-radius: 12px;
+}
+
+.map-placeholder iframe {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
