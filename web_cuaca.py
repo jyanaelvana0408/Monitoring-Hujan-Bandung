@@ -1,4 +1,6 @@
-
+import joblib
+import pandas as pd
+from pathlib import Path
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse
 import requests
@@ -178,6 +180,14 @@ footer {{ font-size:12px; padding:12px 3px; }}
 </main>
 </body>
 </html>"""
+
+MODEL_PATH = Path(__file__).resolve().parent / "rainfall_model.joblib"
+bundle = joblib.load(MODEL_PATH)
+
+models = bundle["models"]
+feature_cols = bundle["feature_cols"]
+latest_features = bundle["latest_features"]
+base_date = pd.to_datetime(bundle["base_date"])
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
