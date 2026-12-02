@@ -7,6 +7,7 @@ import requests
 import json
 import html
 import os
+import math
 from datetime import datetime, timedelta
 
 URL = "https://api.open-meteo.com/v1/forecast"
@@ -181,7 +182,11 @@ footer {{ font-size:12px; padding:12px 3px; }}
 </body>
 </html>"""
 
-MODEL_PATH = Path(__file__).resolve().parent / "rainfall_model.joblib"
+MODEL_PATH = (
+    Path(__file__).resolve().parent
+    / "backend"
+    / "rainfall_model_candidate.joblib"
+)
 bundle = joblib.load(MODEL_PATH)
 
 models = bundle["models"]
@@ -197,24 +202,31 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/ml/forecast":
             try:
                 rows = []
+                X = latest_features[feature_cols]
 
                 for horizon in range(1, 8):
-                    model = models[horizon]
-                    prediction = float(
-                        model.predict(latest_features[feature_cols])[0]
-                    )
-                    prediction = max(0.0, prediction)
+                    pair = models[horizon]
+
+                    rf_log = float(pair["rf"].predict(X)[0])
+                    hgb_log = float(pair["hgb"].predict(X)[0])
+
+                    rf_mm = max(0.0, math.expm1(rf_log))
+                    hgb_mm = max(0.0, math.expm1(hgb_log))
+                    prediction = (rf_mm + hgb_mm) / 2.0
 
                     target_date = base_date + pd.Timedelta(days=horizon)
+
                     rows.append({
                         "horizon": f"t+{horizon}",
                         "date": target_date.strftime("%Y-%m-%d"),
+                        "rf_mm": round(rf_mm, 2),
+                        "hgb_mm": round(hgb_mm, 2),
                         "rain_mm": round(prediction, 2)
                     })
 
                 hasil = json.dumps({
                     "base_date": base_date.strftime("%Y-%m-%d"),
-                    "model": "HistGradientBoosting",
+                    "model": "RandomForest + HistGradientBoosting",
                     "forecast": rows
                 }).encode("utf-8")
 
@@ -227,7 +239,9 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(hasil)
 
             except Exception as error:
-                pesan = json.dumps({"error": str(error)}).encode("utf-8")
+                pesan = json.dumps(
+                    {"error": str(error)}
+                ).encode("utf-8")
                 self.send_response(500)
                 self.send_header(
                     "Content-Type", "application/json; charset=utf-8"
