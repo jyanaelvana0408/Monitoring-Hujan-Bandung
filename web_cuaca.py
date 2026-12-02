@@ -193,6 +193,7 @@ models = bundle["models"]
 feature_cols = bundle["feature_cols"]
 latest_features = bundle["latest_features"]
 base_date = pd.to_datetime(bundle["base_date"])
+selected_model = bundle["selected_model"]
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -205,14 +206,12 @@ class Handler(BaseHTTPRequestHandler):
                 X = latest_features[feature_cols]
 
                 for horizon in range(1, 8):
-                    pair = models[horizon]
+                    estimator = models[horizon][selected_model]
+                    prediction_log = float(estimator.predict(X)[0])
+                    prediction = max(0.0, math.expm1(prediction_log))
 
-                    rf_log = float(pair["rf"].predict(X)[0])
-                    hgb_log = float(pair["hgb"].predict(X)[0])
-
-                    rf_mm = max(0.0, math.expm1(rf_log))
-                    hgb_mm = max(0.0, math.expm1(hgb_log))
-                    prediction = (rf_mm + hgb_mm) / 2.0
+                    rf_mm = prediction if selected_model == "rf" else None
+                    hgb_mm = prediction if selected_model == "hgb" else None
 
                     target_date = base_date + pd.Timedelta(days=horizon)
 
@@ -226,7 +225,7 @@ class Handler(BaseHTTPRequestHandler):
 
                 hasil = json.dumps({
                     "base_date": base_date.strftime("%Y-%m-%d"),
-                    "model": "RandomForest + HistGradientBoosting",
+                    "model": selected_model,
                     "forecast": rows
                 }).encode("utf-8")
 

@@ -313,6 +313,15 @@ def jalankan_prediksi() -> None:
     eval_csv_path = os.path.join(BASE_DIR, "output_evaluasi_model.csv")
     df_eval.to_csv(eval_csv_path, index=False)
 
+    # Pilih model berdasarkan rata-rata MAE tujuh horizon
+    rf_mae_avg = df_eval["RF_MAE"].mean()
+    hgb_mae_avg = df_eval["HGB_MAE"].mean()
+    selected_model = "rf" if rf_mae_avg <= hgb_mae_avg else "hgb"
+
+    print(f"Rata-rata MAE RF: {rf_mae_avg:.3f}")
+    print(f"Rata-rata MAE HGB: {hgb_mae_avg:.3f}")
+    print(f"Model terpilih untuk deployment: {selected_model}")
+
     # ==========================================
     # 6. PREDIKSI 7 HARI KE DEPAN + STATUS HUJAN
     # ==========================================
@@ -348,11 +357,10 @@ def jalankan_prediksi() -> None:
         hgb_m.fit(X_all, y_all_log)
         p_hgb = float(np.clip(np.expm1(hgb_m.predict(X_latest_exp)[0]), 0, None))
         models[h] = {
-            "rf": rf_m,
-            "hgb": hgb_m,
+            selected_model: rf_m if selected_model == "rf" else hgb_m
         }
 
-        rata2_mm = (p_rf + p_hgb) / 2.0
+        rata2_mm = p_rf if selected_model == "rf" else p_hgb
         status_hujan, kategori = klasifikasi_hujan(rata2_mm)
 
         target_date = (base_date_exp + pd.Timedelta(days=h)).strftime("%Y-%m-%d")
@@ -370,6 +378,7 @@ def jalankan_prediksi() -> None:
 
     bundle = {
         "models": models,
+        "selected_model": selected_model,
         "feature_cols": feature_cols_exp,
         "latest_features": X_latest_exp,
         "base_date": base_date_exp.strftime("%Y-%m-%d"),
