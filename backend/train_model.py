@@ -47,7 +47,7 @@ def klasifikasi_hujan(mm: float) -> tuple[str, str]:
 
 
 def jalankan_prediksi() -> None:
-    end_date = datetime.now(WIB).strftime("%Y-%m-%d")
+    end_date = (datetime.now(WIB).date() - timedelta(days=1)).strftime("%Y-%m-%d")
 
     # ==========================================
     # 2. AMBIL DATA HARIAN OPEN-METEO
