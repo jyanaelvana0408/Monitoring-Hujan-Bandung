@@ -190,7 +190,7 @@ latest_features = bundle["latest_features"]
 base_date = pd.to_datetime(bundle["base_date"])
 
 class Handler(BaseHTTPRequestHandler):
-        def do_GET(self):
+    def do_GET(self):
         path = urlparse(self.path).path
 
         # Endpoint prediksi ML
@@ -219,7 +219,9 @@ class Handler(BaseHTTPRequestHandler):
                 }).encode("utf-8")
 
                 self.send_response(200)
-                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header(
+                    "Content-Type", "application/json; charset=utf-8"
+                )
                 self.send_header("Content-Length", str(len(hasil)))
                 self.end_headers()
                 self.wfile.write(hasil)
@@ -227,7 +229,9 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as error:
                 pesan = json.dumps({"error": str(error)}).encode("utf-8")
                 self.send_response(500)
-                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header(
+                    "Content-Type", "application/json; charset=utf-8"
+                )
                 self.send_header("Content-Length", str(len(pesan)))
                 self.end_headers()
                 self.wfile.write(pesan)
@@ -255,6 +259,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(pesan)))
             self.end_headers()
             self.wfile.write(pesan)
+
+    def log_message(self, format, *args):
         print(args[0])
 
 if __name__ == "__main__":
