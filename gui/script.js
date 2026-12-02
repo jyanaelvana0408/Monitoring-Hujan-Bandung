@@ -34,34 +34,34 @@ predictBtn?.addEventListener("click", async () => {
         }
 
         const data = await response.json();
-
         const forecast = data.forecast?.find(item => item.date === date);
 
         if (!forecast) {
             if (statusBox) {
                 statusBox.textContent =
-                    "Tanggal itu belum tersedia dalam prediksi server.";
+                    "Tanggal tersebut belum tersedia dalam prediksi server.";
             }
 
             if (resultBox) {
-                resultBox.textContent =
-                    `Prediksi server tersedia untuk ${data.forecast?.[0]?.date ?? "tanggal awal"} sampai ` +
-                    `${data.forecast?.[data.forecast.length - 1]?.date ?? "tanggal akhir"}.`;
+                const firstDate = data.forecast?.[0]?.date;
+                const lastDate = data.forecast?.[data.forecast.length - 1]?.date;
+
+                resultBox.textContent = firstDate && lastDate
+                    ? `Prediksi yang tersedia: ${firstDate} sampai ${lastDate}.`
+                    : "Data prediksi belum tersedia.";
             }
             return;
         }
 
         const rain = Number(forecast.rain_mm);
 
-        let category = "Tidak ada data kategori";
+        let category = "Hujan lebat";
         if (rain < 1) {
             category = "Hujan sangat ringan / hampir tidak ada";
         } else if (rain < 5) {
             category = "Hujan ringan";
         } else if (rain < 10) {
             category = "Hujan sedang";
-        } else {
-            category = "Hujan lebat";
         }
 
         if (statusBox) {
@@ -75,7 +75,7 @@ predictBtn?.addEventListener("click", async () => {
                 `Waktu kegiatan: ${time}\n` +
                 `Prediksi curah hujan harian: ${rain.toFixed(2)} mm\n` +
                 `Kategori: ${category}\n\n` +
-                `Sumber: model ${data.model}\n` +
+                `Model: ${data.model}\n` +
                 `Tanggal dasar model: ${data.base_date}`;
         }
     } catch (error) {
@@ -101,23 +101,31 @@ const locationBtn = document.getElementById("location-btn");
 
 locationBtn?.addEventListener("click", () => {
     if (!navigator.geolocation) {
-        statusBox.textContent = "Browser tidak mendukung fitur lokasi.";
+        if (statusBox) {
+            statusBox.textContent = "Browser tidak mendukung fitur lokasi.";
+        }
         return;
     }
 
-    statusBox.textContent = "Meminta izin lokasi...";
+    if (statusBox) {
+        statusBox.textContent = "Meminta izin lokasi...";
+    }
 
     navigator.geolocation.getCurrentPosition(
         (position) => {
             const latitude = position.coords.latitude;
             const longitude = position.coords.longitude;
 
-            statusBox.textContent =
-                `Lokasi didapat: ${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+            if (statusBox) {
+                statusBox.textContent =
+                    `Lokasi didapat: ${latitude.toFixed(4)}, ${longitude.toFixed(4)}`;
+            }
         },
         () => {
-            statusBox.textContent =
-                "Lokasi tidak bisa diambil. Periksa izin lokasi browser.";
+            if (statusBox) {
+                statusBox.textContent =
+                    "Lokasi tidak bisa diambil. Periksa izin lokasi browser.";
+            }
         }
     );
 });
