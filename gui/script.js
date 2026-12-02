@@ -1,13 +1,13 @@
+const API_URL =
+    "https://monitoring-hujan-bandung.de.deplexo.com/api/ml/forecast";
+
 const predictBtn = document.getElementById("predict-btn");
 const dateInput = document.getElementById("activity-date");
 const timeInput = document.getElementById("activity-time");
 const resultBox = document.getElementById("weather-result");
 const statusBox = document.getElementById("status");
 
-// DATA DEMO SEMENTARA — bukan prediksi ML sungguhan
-const demoRain = [4.2, 8.6, 12.1, 2.5, 6.8, 10.3, 3.7];
-
-predictBtn?.addEventListener("click", () => {
+predictBtn?.addEventListener("click", async () => {
     const date = dateInput?.value;
     const time = timeInput?.value;
 
@@ -18,28 +18,82 @@ predictBtn?.addEventListener("click", () => {
         return;
     }
 
-    // Nilai demo dipilih berdasarkan tanggal agar hasilnya konsisten saat dites
-    const dayNumber = Number(date.split("-")[2]);
-    const rain = demoRain[dayNumber % demoRain.length];
-
-    let category = "Hujan ringan";
-    if (rain >= 10) {
-        category = "Hujan lebat";
-    } else if (rain >= 5) {
-        category = "Hujan sedang";
-    }
-
     if (statusBox) {
-        statusBox.textContent = "DEMO: hasil berikut hanya untuk mengetes tampilan.";
+        statusBox.textContent = "Mengambil prediksi dari server...";
     }
 
-    if (resultBox) {
-        resultBox.textContent =
-            `Tanggal: ${date}\n` +
-            `Waktu kegiatan: ${time}\n` +
-            `Curah hujan contoh: ${rain} mm\n` +
-            `Kategori contoh: ${category}\n\n` +
-            `Ini data demo, bukan prediksi cuaca aktual.`;
+    if (predictBtn) {
+        predictBtn.disabled = true;
+    }
+
+    try {
+        const response = await fetch(API_URL);
+
+        if (!response.ok) {
+            throw new Error(`Server merespons ${response.status}`);
+        }
+
+        const data = await response.json();
+
+        const forecast = data.forecast?.find(item => item.date === date);
+
+        if (!forecast) {
+            if (statusBox) {
+                statusBox.textContent =
+                    "Tanggal itu belum tersedia dalam prediksi server.";
+            }
+
+            if (resultBox) {
+                resultBox.textContent =
+                    `Prediksi server tersedia untuk ${data.forecast?.[0]?.date ?? "tanggal awal"} sampai ` +
+                    `${data.forecast?.[data.forecast.length - 1]?.date ?? "tanggal akhir"}.`;
+            }
+            return;
+        }
+
+        const rain = Number(forecast.rain_mm);
+
+        let category = "Tidak ada data kategori";
+        if (rain < 1) {
+            category = "Hujan sangat ringan / hampir tidak ada";
+        } else if (rain < 5) {
+            category = "Hujan ringan";
+        } else if (rain < 10) {
+            category = "Hujan sedang";
+        } else {
+            category = "Hujan lebat";
+        }
+
+        if (statusBox) {
+            statusBox.textContent =
+                `Prediksi ML berhasil diambil. Model: ${data.model}`;
+        }
+
+        if (resultBox) {
+            resultBox.textContent =
+                `Tanggal kegiatan: ${date}\n` +
+                `Waktu kegiatan: ${time}\n` +
+                `Prediksi curah hujan harian: ${rain.toFixed(2)} mm\n` +
+                `Kategori: ${category}\n\n` +
+                `Sumber: model ${data.model}\n` +
+                `Tanggal dasar model: ${data.base_date}`;
+        }
+    } catch (error) {
+        console.error(error);
+
+        if (statusBox) {
+            statusBox.textContent =
+                "Gagal mengambil prediksi. Periksa koneksi atau alamat API.";
+        }
+
+        if (resultBox) {
+            resultBox.textContent =
+                "Prediksi belum bisa dimuat dari server. Coba lagi nanti.";
+        }
+    } finally {
+        if (predictBtn) {
+            predictBtn.disabled = false;
+        }
     }
 });
 
