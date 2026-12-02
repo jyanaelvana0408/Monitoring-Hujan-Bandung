@@ -8,6 +8,7 @@ import json
 import html
 import os
 import math
+import mimetypes
 from datetime import datetime, timedelta
 
 URL = "https://api.open-meteo.com/v1/forecast"
@@ -218,8 +219,8 @@ class Handler(BaseHTTPRequestHandler):
                     rows.append({
                         "horizon": f"t+{horizon}",
                         "date": target_date.strftime("%Y-%m-%d"),
-                        "rf_mm": round(rf_mm, 2),
-                        "hgb_mm": round(hgb_mm, 2),
+                        "rf_mm": round(rf_mm, 2) if rf_mm is not None else None,
+                        "hgb_mm": round(hgb_mm, 2) if hgb_mm is not None else None,
                         "rain_mm": round(prediction, 2)
                     })
 
@@ -251,27 +252,29 @@ class Handler(BaseHTTPRequestHandler):
 
             return
 
-        # Halaman monitoring lama tetap di /
-        try:
-            data = ambil_data()
-            halaman = buat_halaman(data).encode("utf-8")
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(halaman)))
-            self.end_headers()
-            self.wfile.write(halaman)
+        # Sajikan GUI RainPlan Bandung
+        gui_dir = (Path(__file__).resolve().parent / "gui").resolve()
+        relative_path = "index.html" if path == "/" else path.lstrip("/")
+        file_path = (gui_dir / relative_path).resolve()
 
-        except Exception as error:
-            pesan = (
-                "<h2>Data cuaca belum dapat dimuat</h2>"
-                "<p>Periksa koneksi internet, lalu muat ulang halaman.</p>"
-                "<pre>" + html.escape(str(error)) + "</pre>"
-            ).encode("utf-8")
-            self.send_response(502)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(pesan)))
-            self.end_headers()
-            self.wfile.write(pesan)
+        try:
+            file_path.relative_to(gui_dir)
+        except ValueError:
+            self.send_error(404)
+            return
+
+        if not file_path.is_file():
+            self.send_error(404)
+            return
+
+        isi = file_path.read_bytes()
+        content_type = mimetypes.guess_type(str(file_path))[0] or "application/octet-stream"
+
+        self.send_response(200)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(isi)))
+        self.end_headers()
+        self.wfile.write(isi)
 
     def log_message(self, format, *args):
         print(args[0])

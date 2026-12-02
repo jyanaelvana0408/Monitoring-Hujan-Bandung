@@ -3,115 +3,122 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>RainPlan Bandung | B07</title>
+    <title>RainPlan Bandung</title>
     <link rel="stylesheet" href="style.css">
+<link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+/>
 </head>
 <body>
+
     <header class="header">
-        <div class="logo">B07</div>
-        <div class="header-title">RainPlan Bandung</div>
-        <button class="login-btn" type="button">Login</button>
+        <h1>RainPlan Bandung</h1>
+        <p>Sistem Prediksi Hujan Berbasis Machine Learning untuk Mendukung Perencanaan Aktivitas di Kota Bandung</p>
+
+        <div class="project-info">
+            <p><strong>Dosen Pengampu:</strong> Nanang Dwi Ardi, S.Si., M.T.</p>
+
+            <h3>Anggota Kelompok</h3>
+            <ol>
+                <li>Citra Suci Rachmawati</li>
+                <li>Malik Fathan Annisyaf</li>
+                <li>Muhammad Farrel Alfarisi</li>
+                <li>Najya Belva Putri Bratania</li>
+            </ol>
+        </div>
     </header>
 
-    <main class="app">
-        <section class="welcome">
-            <div class="welcome-text">
-                <p class="subtitle">B07 · RAINFALL ANALYZER</p>
-                <h1>Rencanakan aktivitasmu,<br>cek hujannya dulu!</h1>
-                <p class="description">
-                    Bantu rencanakan kegiatan di Bandung berdasarkan prediksi cuaca.
-                </p>
-            </div>
+    <nav class="navigation">
+        <button onclick="showPage('page1')">Atur Kegiatan</button>
+        <button onclick="showPage('page2')">Peta Bandung</button>
+        <button onclick="showPage('page3')">Pilih Karakter</button>
+        <button onclick="showPage('page4')">Daftar Kegiatan</button>
+    </nav>
 
-            <img class="character-art" src="karakter1.png" alt="Karakter RainPlan">
+    <main>
+        <section class="page active" id="page1">
+            <h2>Atur Kegiatan</h2>
+
+            <label for="activity-date">Tanggal:</label>
+            <input type="date" id="activity-date">
+
+            <label for="start-time">Waktu Mulai:</label>
+            <input type="time" id="start-time">
+
+            <label for="end-time">Waktu Selesai:</label>
+            <input type="time" id="end-time">
+
+            <label for="activity-name">Nama Kegiatan:</label>
+            <input type="text" id="activity-name" placeholder="Contoh: Berangkat kuliah">
+
+            <label for="activity-location">Lokasi:</label>
+            <input type="text" id="activity-location" placeholder="Masukkan lokasi kegiatan">
+
+            <button type="button" id="predict-btn">Cek Prediksi</button>
+            <p id="prediction-result">Hasil prediksi akan ditampilkan di sini.</p>
+
+            <button type="button" id="save-btn">Simpan Kegiatan</button>
         </section>
 
-        <section class="dashboard">
-            <article class="panel schedule-panel">
-                <h2>Atur Jadwal</h2>
-                <label for="activity-date">Tanggal</label>
-                <input id="activity-date" type="date">
+<section class="page" id="page2">
+    <h2>Peta Bandung</h2>
+    <div id="map"></div>
+<div class="map-controls">
+    <button id="start-route-btn" type="button">▶ Mulai</button>
+    <button id="stop-route-btn" type="button">■ Berhenti</button>
+</div>
 
-                <label for="activity-time">Waktu kegiatan</label>
-                <select id="activity-time">
-                    <option value="">Pilih waktu</option>
-                    <option>06.00–09.00</option>
-                    <option>09.00–12.00</option>
-                    <option>12.00–15.00</option>
-                    <option>15.00–18.00</option>
-                    <option>18.00–21.00</option>
-                </select>
+<p id="route-status">Karakter sedang berjalan.</p>
+    <button type="button" id="location-btn">Tampilkan Lokasi Saya</button>
+    <p id="location-status">Lokasi belum diaktifkan.</p>
+</section>
 
-                <button id="predict-btn" class="primary-btn" type="button">Cek Prediksi</button>
-                <p class="hint">Fitur prediksi akan disambungkan setelah tampilan selesai.</p>
-            </article>
+        <section class="page" id="page3">
+            <h2>Pilih Karakter</h2>
+            <div class="characters">
+                <button type="button" class="character">
+                    <img src="karakter1.png" alt="Karakter 1">
+                    <span>Karakter 1</span>
+                </button>
 
-            <article class="panel map-panel">
-                <h2>Peta Bandung</h2>
-<div class="map-placeholder">
-    <iframe
-        src="https://maps.google.com/maps?q=Bandung&output=embed"
-        width="100%"
-        height="300"
-        style="border:0;"
-        loading="lazy"
-        allowfullscreen>
-    </iframe>
-                </div>
-<button id="location-btn" class="secondary-btn" type="button">
-    Gunakan Lokasi Saya
-</button>
-            </article>
+                <button type="button" class="character">
+                    <span>Karakter 2</span>
+                </button>
 
-            <article class="panel character-panel">
-                <h2>Pilih Karakter</h2>
-                <div class="character-options">
-                    <button class="character-option selected" type="button">
-                        <img src="karakter1.png" alt="Karakter 1">
-                        <span>Tersedia</span>
-                    </button>
+                <button type="button" class="character">
+                    <span>Karakter 3</span>
+                </button>
 
-                    <div class="character-option unavailable">
-                        <span class="coming-soon">Coming<br>soon</span>
-                        <span>Karakter 2</span>
-                    </div>
+                <button type="button" class="character">
+                    <span>Karakter 4</span>
+                </button>
+            </div>
+        </section>
 
-                    <div class="character-option unavailable">
-                        <span class="coming-soon">Coming<br>soon</span>
-                        <span>Karakter 3</span>
-                    </div>
-
-                    <div class="character-option unavailable">
-                        <span class="coming-soon">Coming<br>soon</span>
-                        <span>Karakter 4</span>
-                    </div>
-                </div>
-            </article>
-
-            <article class="panel weather-panel">
-                <h2>Jadwal Cuaca</h2>
-                <div class="weather-placeholder" id="weather-result">
-<p id="status"></p>
-                    <p>Hasil prediksi cuaca akan muncul di sini.</p>
-                </div>
-            </article>
+        <section class="page" id="page4">
+            <h2>Daftar Kegiatan</h2>
+            <ul id="activity-list">
+                <li>Kegiatan yang disimpan akan muncul di sini.</li>
+            </ul>
         </section>
     </main>
 
-    <footer>B07 · RainPlan Bandung</footer>
+<script>
+    function showPage(pageId) {
+        document.querySelectorAll(".page").forEach(function(page) {
+            page.classList.remove("active");
+        });
 
-    <script src="script.js"></script>
+        document.getElementById(pageId).classList.add("active");
+
+        if (pageId === "page2" && window.initRainMap) {
+            window.initRainMap();
+        }
+    }
+</script>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="script.js"></script>
 </body>
 </html>
-.map-placeholder {
-    width: 100%;
-    height: 300px;
-    overflow: hidden;
-    border-radius: 12px;
-}
-
-.map-placeholder iframe {
-    width: 100%;
-    height: 100%;
-    display: block;
-}
