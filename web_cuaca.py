@@ -190,7 +190,51 @@ latest_features = bundle["latest_features"]
 base_date = pd.to_datetime(bundle["base_date"])
 
 class Handler(BaseHTTPRequestHandler):
-    def do_GET(self):
+        def do_GET(self):
+        path = urlparse(self.path).path
+
+        # Endpoint prediksi ML
+        if path == "/api/ml/forecast":
+            try:
+                rows = []
+
+                for horizon in range(1, 8):
+                    model = models[horizon]
+                    prediction = float(
+                        model.predict(latest_features[feature_cols])[0]
+                    )
+                    prediction = max(0.0, prediction)
+
+                    target_date = base_date + pd.Timedelta(days=horizon)
+                    rows.append({
+                        "horizon": f"t+{horizon}",
+                        "date": target_date.strftime("%Y-%m-%d"),
+                        "rain_mm": round(prediction, 2)
+                    })
+
+                hasil = json.dumps({
+                    "base_date": base_date.strftime("%Y-%m-%d"),
+                    "model": "HistGradientBoosting",
+                    "forecast": rows
+                }).encode("utf-8")
+
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(hasil)))
+                self.end_headers()
+                self.wfile.write(hasil)
+
+            except Exception as error:
+                pesan = json.dumps({"error": str(error)}).encode("utf-8")
+                self.send_response(500)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(pesan)))
+                self.end_headers()
+                self.wfile.write(pesan)
+
+            return
+
+        # Halaman monitoring lama tetap di /
         try:
             data = ambil_data()
             halaman = buat_halaman(data).encode("utf-8")
@@ -199,6 +243,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(halaman)))
             self.end_headers()
             self.wfile.write(halaman)
+
         except Exception as error:
             pesan = (
                 "<h2>Data cuaca belum dapat dimuat</h2>"
@@ -207,10 +252,9 @@ class Handler(BaseHTTPRequestHandler):
             ).encode("utf-8")
             self.send_response(502)
             self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(pesan)))
             self.end_headers()
             self.wfile.write(pesan)
-
-    def log_message(self, format, *args):
         print(args[0])
 
 if __name__ == "__main__":
