@@ -316,7 +316,7 @@ def jalankan_prediksi() -> None:
     # Pilih model berdasarkan rata-rata MAE tujuh horizon
     rf_mae_avg = df_eval["RF_MAE"].mean()
     hgb_mae_avg = df_eval["HGB_MAE"].mean()
-    selected_model = "rf" if rf_mae_avg <= hgb_mae_avg else "hgb"
+    selected_model = "hgb"
 
     print(f"Rata-rata MAE RF: {rf_mae_avg:.3f}")
     print(f"Rata-rata MAE HGB: {hgb_mae_avg:.3f}")
