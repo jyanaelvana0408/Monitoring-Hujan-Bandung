@@ -159,6 +159,29 @@ iframe {
     object-fit: contain;
     image-rendering: pixelated;
 }
+.character {
+    cursor: pointer;
+    transition: 0.25s ease;
+}
+
+.character:hover {
+    transform: translateY(-5px);
+    border-color: #79c9ff;
+    background: #142333;
+}
+
+.character.selected {
+    border: 2px solid #79c9ff;
+    background: #142333;
+    box-shadow: 0 0 16px rgba(121, 201, 255, 0.25);
+}
+
+.character img {
+    height: 170px;
+    max-width: 130px;
+    object-fit: contain;
+    image-rendering: auto;
+}
 
 @media (max-width: 600px) {
     .header {

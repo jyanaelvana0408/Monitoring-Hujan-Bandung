@@ -241,23 +241,16 @@ tampilkanKegiatan();
 
 // PILIH KARAKTER
 const characterButtons = document.querySelectorAll(".character");
-const characterEmojis = ["", "🧑🏻‍🚀", "🧑🏻‍🎓", "🧑🏻‍🌦️"];
 
 function buatIkonKarakter(index) {
-    if (index === 0) {
-        return L.divIcon({
-            html: '<img src="karakter1.png" style="width:90px;">',
-            className: "",
-            iconSize: [90, 90],
-            iconAnchor: [45, 45]
-        });
-    }
+    const nomorKarakter = index + 1;
 
     return L.divIcon({
-        html: `<div style="font-size:42px;">${characterEmojis[index]}</div>`,
+        html: `<img src="karakter${nomorKarakter}.png"
+                    style="width:90px; height:110px; object-fit:contain;">`,
         className: "",
-        iconSize: [50, 50],
-        iconAnchor: [25, 25]
+        iconSize: [90, 110],
+        iconAnchor: [45, 55]
     });
 }
 
