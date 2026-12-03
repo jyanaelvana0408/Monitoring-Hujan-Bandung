@@ -68,7 +68,7 @@ async function ambilCuacaLive() {
 
     } catch (error) {
         console.error("Cuaca live:", error);
-        status.textContent = "Data cuaca belum dapat dimuat.";
+status.textContent = "Gagal memuat cuaca: " + error.message;
     }
 }
 
