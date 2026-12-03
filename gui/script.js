@@ -1,5 +1,5 @@
-const API_URL = "https://monitoring-hujan-bandung.de.deplexo.com/api/ml/forecast";
-
+const API_URL = "https://monitoring-hujan-bandung.de.deplexo.com/api/ml/forecast"
+const WEATHER_API_URL = "https://monitoring-hujan-bandung.de.deplexo.com/api/weather/live";
 const dateInput = document.getElementById("activity-date");
 const startInput = document.getElementById("start-time");
 const endInput = document.getElementById("end-time");
@@ -11,6 +11,69 @@ const saveBtn = document.getElementById("save-btn");
 const activityList = document.getElementById("activity-list");
 
 let lastPrediction = null;
+// CUACA TERKINI OPEN-METEO
+function deskripsiCuaca(code) {
+    const kondisi = {
+        0: "Cerah",
+        1: "Cerah berawan",
+        2: "Berawan sebagian",
+        3: "Berawan",
+        45: "Berkabut",
+        48: "Kabut tebal",
+        51: "Gerimis ringan",
+        53: "Gerimis sedang",
+        55: "Gerimis lebat",
+        61: "Hujan ringan",
+        63: "Hujan sedang",
+        65: "Hujan lebat",
+        80: "Hujan lokal ringan",
+        81: "Hujan lokal sedang",
+        82: "Hujan lokal lebat",
+        95: "Badai petir"
+    };
+
+    return kondisi[code] || "Kondisi tidak diketahui";
+}
+
+async function ambilCuacaLive() {
+    const status = document.getElementById("live-weather-status");
+
+    try {
+        const response = await fetch(WEATHER_API_URL);
+
+        if (!response.ok) {
+            throw new Error("HTTP " + response.status);
+        }
+
+        const data = await response.json();
+        const cuaca = data.current;
+
+        document.getElementById("live-temperature").textContent =
+            cuaca.temperature_2m + "°C";
+
+        document.getElementById("live-humidity").textContent =
+            cuaca.relative_humidity_2m + "%";
+
+        document.getElementById("live-rain").textContent =
+            cuaca.precipitation + " mm";
+
+        document.getElementById("live-condition").textContent =
+            deskripsiCuaca(cuaca.weather_code);
+
+        status.textContent = "Data cuaca berhasil diperbarui";
+
+        document.getElementById("live-weather-time").textContent =
+            "Pembaruan: " + cuaca.time.replace("T", " ") +
+            " WIB | Sumber: " + data.source;
+
+    } catch (error) {
+        console.error("Cuaca live:", error);
+        status.textContent = "Data cuaca belum dapat dimuat.";
+    }
+}
+
+ambilCuacaLive();
+setInterval(ambilCuacaLive, 15 * 60 * 1000);
 let selectedCharacter = 0;
 
 function kategoriHujan(rain) {

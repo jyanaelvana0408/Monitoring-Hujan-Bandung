@@ -39,6 +39,31 @@
     <main>
         <section class="page active" id="page1">
             <h2>Atur Kegiatan</h2>
+<div class="live-weather">
+    <h3>Cuaca Terkini Bandung</h3>
+    <p id="live-weather-status">Mengambil data cuaca...</p>
+
+    <div class="weather-details">
+        <div>
+            <strong id="live-temperature">--°C</strong>
+            <span>Suhu</span>
+        </div>
+        <div>
+            <strong id="live-humidity">--%</strong>
+            <span>Kelembapan</span>
+        </div>
+        <div>
+            <strong id="live-rain">-- mm</strong>
+            <span>Curah hujan</span>
+        </div>
+        <div>
+            <strong id="live-condition">--</strong>
+            <span>Kondisi</span>
+        </div>
+    </div>
+
+    <small id="live-weather-time"></small>
+</div>
 
             <label for="activity-date">Tanggal:</label>
             <input type="date" id="activity-date">
