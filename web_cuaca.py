@@ -251,6 +251,35 @@ class Handler(BaseHTTPRequestHandler):
                 self.wfile.write(pesan)
 
             return
+        # Endpoint data cuaca terkini Open-Meteo
+        if path == "/api/weather/live":
+            try:
+                data = ambil_data()
+                hasil = json.dumps({
+                    "source": "Open-Meteo",
+                    "current": data["current"],
+                    "timezone": data.get("timezone", "Asia/Jakarta")
+                }).encode("utf-8")
+
+                self.send_response(200)
+                self.send_header(
+                    "Content-Type", "application/json; charset=utf-8"
+                )
+                self.send_header("Content-Length", str(len(hasil)))
+                self.end_headers()
+                self.wfile.write(hasil)
+
+            except Exception as error:
+                pesan = json.dumps({"error": str(error)}).encode("utf-8")
+                self.send_response(500)
+                self.send_header(
+                    "Content-Type", "application/json; charset=utf-8"
+                )
+                self.send_header("Content-Length", str(len(pesan)))
+                self.end_headers()
+                self.wfile.write(pesan)
+
+            return
 
         # Sajikan GUI RainPlan Bandung
         gui_dir = (Path(__file__).resolve().parent / "gui").resolve()
