@@ -295,3 +295,8 @@ iframe {
         height: 350px;
     }
 }
+.character.pressing {
+    transform: scale(0.92) !important;
+    box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.5);
+    transition: transform 0.08s ease;
+}

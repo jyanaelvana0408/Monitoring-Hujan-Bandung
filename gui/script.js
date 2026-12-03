@@ -240,23 +240,26 @@ saveBtn?.addEventListener("click", () => {
 tampilkanKegiatan();
 
 // PILIH KARAKTER
-const characterButtons = document.querySelectorAll(".character");
-
-function buatIkonKarakter(index) {
-    const nomorKarakter = index + 1;
-
-    return L.divIcon({
-        html: `<img src="karakter${nomorKarakter}.png"
-                    style="width:90px; height:110px; object-fit:contain;">`,
-        className: "",
-        iconSize: [90, 110],
-        iconAnchor: [45, 55]
-    });
-}
 
 characterButtons.forEach((button, index) => {
+    // Efek tombol saat disentuh atau ditekan
+    button.addEventListener("pointerdown", () => {
+        button.classList.add("pressing");
+    });
+
+    // Kembalikan tombol saat sentuhan dilepas
+    function lepasTekanan() {
+        button.classList.remove("pressing");
+    }
+
+    button.addEventListener("pointerup", lepasTekanan);
+    button.addEventListener("pointerleave", lepasTekanan);
+    button.addEventListener("pointercancel", lepasTekanan);
+
+    // Fungsi memilih karakter
     button.addEventListener("click", () => {
         selectedCharacter = index;
+
         characterButtons.forEach((other, i) => {
             other.classList.toggle("selected", i === index);
             other.setAttribute("aria-pressed", i === index ? "true" : "false");
