@@ -175,6 +175,25 @@ iframe {
     background: #142333;
     box-shadow: 0 0 16px rgba(121, 201, 255, 0.25);
 }
+.character.selected::after {
+    content: "✓ DIPILIH";
+    display: block;
+    margin-top: 8px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    background: #79c9ff;
+    color: #101b2d;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.character.selected {
+    border: 2px solid #79c9ff;
+    background: #142333;
+    box-shadow: 0 0 20px rgba(121, 201, 255, 0.4);
+    transform: translateY(-5px);
+}
 
 .character img {
     height: 170px;
