@@ -37,6 +37,7 @@ function deskripsiCuaca(code) {
 
 async function ambilCuacaLive() {
     const status = document.getElementById("live-weather-status");
+    status.textContent = "Fungsi cuaca live dijalankan...";
 
     try {
         const response = await fetch(WEATHER_API_URL);
