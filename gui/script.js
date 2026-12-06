@@ -240,7 +240,10 @@ saveBtn?.addEventListener("click", () => {
 
 // PILIH KARAKTER
 
+const characterButtons = document.querySelectorAll(".character");
+
 characterButtons.forEach((button, index) => {
+
     // Efek tombol saat disentuh atau ditekan
     button.addEventListener("pointerdown", () => {
         button.classList.add("pressing");
@@ -296,127 +299,93 @@ window.initRainMap = function () {
         icon: buatIkonKarakter(selectedCharacter)
     }).addTo(window.rainMap);
 
-    const tombolMulai = document.getElementById("start-route-btn");
-    const tombolBerhenti = document.getElementById("stop-route-btn");
-    const statusRute = document.getElementById("route-status");
+    const status = document.getElementById("location-status");
+    const gpsIndicator = document.getElementById("gps-indicator");
+    const locationBtn = document.getElementById("location-btn");
 
-    let berjalan = false;
-    let frame = null;
-    let langkah = 0;
+    let lokasiTerakhir = null;
+    let gpsWatcher = null;
 
-    const jalur = [
-        titikAwal,
-        [-6.8613, 107.5902],
-        [-6.8610, 107.5900],
-        [-6.8613, 107.5897]
-    ];
-
-    function perbaruiStatus() {
-        if (statusRute) {
-            statusRute.textContent = berjalan
-                ? "▶ Karakter sedang berjalan."
-                : "⏸ Perjalanan dihentikan.";
+    function ubahStatusGPS(pesan, aktif = false) {
+        if (status) status.textContent = pesan;
+        if (gpsIndicator) {
+            gpsIndicator.textContent = aktif ? "● GPS Aktif" : "● GPS";
+            gpsIndicator.classList.toggle("gps-active", aktif);
         }
-
-        if (tombolMulai) tombolMulai.disabled = berjalan;
-        if (tombolBerhenti) tombolBerhenti.disabled = !berjalan;
     }
 
-    function gerakkanKarakter() {
-        if (!berjalan) return;
+    function mulaiPantauGPS() {
+        if (!navigator.geolocation) {
+            ubahStatusGPS("Browser tidak mendukung fitur lokasi.");
+            return;
+        }
 
-        const awal = window.karakter.getLatLng();
-        langkah = (langkah + 1) % jalur.length;
-        const akhir = jalur[langkah];
-        const mulai = performance.now();
-        const durasi = 1500;
+        if (gpsWatcher !== null) return;
 
-        function animasi(waktu) {
-            if (!berjalan) return;
+        ubahStatusGPS("Meminta izin dan mencari lokasi...");
 
-            const progress = Math.min((waktu - mulai) / durasi, 1);
-            const lat = awal.lat + (akhir[0] - awal.lat) * progress;
-            const lng = awal.lng + (akhir[1] - awal.lng) * progress;
+        gpsWatcher = navigator.geolocation.watchPosition(
+            position => {
+                const lat = position.coords.latitude;
+                const lng = position.coords.longitude;
+                lokasiTerakhir = [lat, lng];
 
-            window.karakter.setLatLng([lat, lng]);
+                window.karakter.setLatLng(lokasiTerakhir);
 
-            if (progress < 1) {
-                frame = requestAnimationFrame(animasi);
-            } else {
-                frame = requestAnimationFrame(gerakkanKarakter);
+                if (!window.gpsPernahDitemukan) {
+                    window.rainMap.setView(lokasiTerakhir, 17);
+                    window.gpsPernahDitemukan = true;
+                }
+
+                ubahStatusGPS(
+                    `GPS aktif · Akurasi ±${Math.round(position.coords.accuracy)} m`,
+                    true
+                );
+            },
+            error => {
+                gpsWatcher = null;
+
+                const pesan = error.code === 1
+                    ? "Izin lokasi ditolak. Aktifkan izin lokasi browser."
+                    : error.code === 2
+                    ? "Lokasi belum tersedia. Coba lagi."
+                    : "Waktu pencarian lokasi habis. Coba lagi.";
+
+                ubahStatusGPS(pesan);
+            },
+            {
+                enableHighAccuracy: true,
+                maximumAge: 5000,
+                timeout: 15000
             }
-        }
-
-        frame = requestAnimationFrame(animasi);
+        );
     }
 
-    tombolMulai?.addEventListener("click", () => {
-        if (berjalan) return;
-        berjalan = true;
-        perbaruiStatus();
-        gerakkanKarakter();
-    });
-
-    tombolBerhenti?.addEventListener("click", () => {
-        berjalan = false;
-
-        if (frame !== null) {
-            cancelAnimationFrame(frame);
-            frame = null;
+    locationBtn?.addEventListener("click", () => {
+        if (!lokasiTerakhir) {
+            mulaiPantauGPS();
+            ubahStatusGPS("Sedang mencari lokasi...");
+            return;
         }
 
-        perbaruiStatus();
+        window.rainMap.setView(lokasiTerakhir, 17);
+        window.karakter.openPopup();
     });
 
-    perbaruiStatus();
+    window.mulaiPantauGPS = mulaiPantauGPS;
 
     tiles.on("load", () => {
-        const status = document.getElementById("location-status");
-        if (status) status.textContent = "Peta berhasil dimuat.";
+        if (!lokasiTerakhir) {
+            ubahStatusGPS("Peta siap · Menunggu lokasi GPS.");
+        }
     });
 
     tiles.on("tileerror", () => {
-        const status = document.getElementById("location-status");
-        if (status) status.textContent = "Peta gagal dimuat. Periksa koneksi internet.";
+        ubahStatusGPS("Peta gagal dimuat. Periksa koneksi internet.");
     });
 
     setTimeout(() => window.rainMap.invalidateSize(), 200);
-};
-
-// LOKASI PENGGUNA
-const locationBtn = document.getElementById("location-btn");
-
-locationBtn?.addEventListener("click", () => {
-    const status = document.getElementById("location-status");
-
-    if (!navigator.geolocation) {
-        if (status) status.textContent = "Browser tidak mendukung fitur lokasi.";
-        return;
-    }
-
-    if (status) status.textContent = "Meminta izin lokasi...";
-
-    navigator.geolocation.getCurrentPosition(
-        position => {
-            const lat = position.coords.latitude;
-            const lng = position.coords.longitude;
-
-            if (status) {
-                status.textContent = `Lokasi ditemukan: ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
-            }
-
-            if (window.rainMap) {
-                window.rainMap.setView([lat, lng], 16);
-                L.marker([lat, lng]).addTo(window.rainMap)
-                    .bindPopup("Lokasi Anda").openPopup();
-            }
-        },
-        () => {
-            if (status) status.textContent =
-                "Lokasi tidak bisa diambil. Periksa izin lokasi browser.";
-        }
-    );
-});
+    };
 // ===================================
 // KALENDER MINGGUAN RAINPLAN
 // ===================================

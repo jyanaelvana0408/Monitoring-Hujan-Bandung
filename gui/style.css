@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Pixelify+Sans:wght@400;500;600;700&display=swap');
 
 :root {
     --navy: #102e50;
@@ -980,5 +980,62 @@ button:active {
     .weather-icon {
         animation: none;
     }
+}
+
+
+/* =================================
+   RAINPLAN - PIXEL GAME INTERFACE
+================================= */
+
+/* Pixel typography */
+header h1,
+.section-heading h2,
+.calendar-heading h3,
+.map-heading h3,
+.weather-heading,
+.character-section h3 {
+    font-family: 'Pixelify Sans', sans-serif;
+    font-weight: 700;
+}
+
+/* Game-like panels */
+.live-weather,
+.calendar-card,
+.map-card {
+    border: 3px solid #52769e;
+    border-radius: 8px;
+    box-shadow:
+        4px 4px 0 #b5cce0,
+        8px 8px 0 rgba(16, 46, 80, .08);
+}
+
+/* Pixel-style navigation */
+.nav-btn {
+    font-family: 'Pixelify Sans', sans-serif;
+    border: 2px solid #52769e;
+    border-radius: 5px;
+    box-shadow: 3px 3px 0 #b5cce0;
+}
+
+.nav-btn.active {
+    border: 2px solid #ffc957;
+    box-shadow: 3px 3px 0 #d99b32;
+}
+
+/* Keep original character sprites */
+.character img {
+    image-rendering: pixelated;
+}
+
+/* Pixel-style character cards */
+.character {
+    border: 3px solid #52769e;
+    border-radius: 6px;
+    box-shadow: 3px 3px 0 #b5cce0;
+    transition: transform .15s ease;
+}
+
+.character:hover {
+    transform: translateY(-4px);
 }
 
