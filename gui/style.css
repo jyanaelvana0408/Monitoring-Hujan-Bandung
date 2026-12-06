@@ -799,3 +799,186 @@ footer p {
         padding: 19px;
     }
 }
+
+/* =================================
+   RAINPLAN - COZY WEATHER GAME
+================================= */
+
+body {
+    background:
+        radial-gradient(ellipse at 10% 10%, rgba(255, 201, 87, .18), transparent 30%),
+        radial-gradient(ellipse at 90% 30%, rgba(156, 203, 240, .30), transparent 35%),
+        linear-gradient(180deg, #edf6fc 0%, #f8f5ed 55%, #fffaf0 100%);
+    background-attachment: fixed;
+}
+
+/* Nuansa dunia game pada header */
+header {
+    background:
+        linear-gradient(120deg, #102e50 0%, #244e75 65%, #52769e 100%);
+    border-bottom: 5px solid var(--yellow);
+    box-shadow: 0 7px 0 rgba(16, 46, 80, .08);
+}
+
+header::after {
+    content: "✦  ☁  ✦  ☀  ✦";
+    font-size: 32px;
+    letter-spacing: 8px;
+    animation: weatherFloat 4s ease-in-out infinite;
+}
+
+@keyframes weatherFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(7px); }
+}
+
+/* Panel terasa seperti game interface */
+.live-weather,
+.calendar-card,
+.map-card {
+    border: 2px solid rgba(82, 118, 158, .16);
+    border-radius: 22px;
+    box-shadow:
+        0 5px 0 rgba(16, 46, 80, .06),
+        0 12px 28px rgba(16, 46, 80, .08);
+}
+
+/* Tombol seperti tombol game */
+.nav-btn {
+    border: 2px solid transparent;
+    border-radius: 14px;
+    box-shadow: 0 3px 0 rgba(16, 46, 80, .08);
+    transition: transform .18s ease, box-shadow .18s ease, background .18s ease;
+}
+
+.nav-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 0 rgba(16, 46, 80, .10);
+}
+
+.nav-btn.active {
+    border-color: var(--yellow);
+    box-shadow: 0 4px 0 #d99b32;
+}
+
+/* Interaksi tombol */
+button:active {
+    transform: translateY(2px);
+}
+
+
+/* WEATHER STATUS - GAME PANEL */
+
+.live-weather {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(145deg, #ffffff 0%, #eaf5fd 100%);
+    padding: 26px;
+    border: 2px solid #c8dfef;
+    border-radius: 24px;
+}
+
+.live-weather::before {
+    content: "☁";
+    position: absolute;
+    right: 12px;
+    top: 35px;
+    font-size: 100px;
+    color: #b9d8ee;
+    opacity: .22;
+    pointer-events: none;
+}
+
+.weather-heading {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    color: var(--blue);
+}
+
+.weather-main {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    margin: 25px 0 15px;
+}
+
+.weather-icon {
+    font-size: 65px;
+    filter: drop-shadow(0 5px 3px rgba(16, 46, 80, .12));
+    animation: weatherBounce 3s ease-in-out infinite;
+}
+
+.weather-main h3 {
+    margin: 0;
+    font-size: 23px;
+    color: var(--navy);
+}
+
+.weather-main p {
+    margin: 5px 0;
+    font-size: 38px;
+    font-weight: 700;
+    color: var(--navy);
+}
+
+#live-weather-status {
+    position: relative;
+    z-index: 1;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.weather-details {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 22px;
+}
+
+.weather-details > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 15px;
+    background: white;
+    border: 1px solid #dceaf4;
+    border-bottom: 4px solid var(--yellow);
+    border-radius: 16px;
+}
+
+.weather-details strong {
+    color: var(--navy);
+    font-size: 22px;
+}
+
+.weather-details span {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+#live-weather-time {
+    display: block;
+    margin-top: 16px;
+    color: var(--muted);
+}
+
+@keyframes weatherBounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .weather-icon {
+        animation: none;
+    }
+}
+
