@@ -35,6 +35,91 @@ function deskripsiCuaca(code) {
     return kondisi[code] || "Kondisi tidak diketahui";
 }
 
+
+let kategoriAksesoriCuaca = "cerah";
+
+function buatIkonKarakter(index) {
+    const nomor = Number(index) + 1;
+    const akhiran = kategoriAksesoriCuaca === "cerah"
+        ? ""
+        : "_" + kategoriAksesoriCuaca;
+
+    const gambar = akhiran
+        ? `Karakter${nomor}${akhiran}.png`
+        : `karakter${nomor}.png`;
+
+    return L.icon({
+        iconUrl: `map-${gambar}`,
+        iconSize: [64, 80],
+        iconAnchor: [32, 72],
+        popupAnchor: [0, -70],
+        className: "rainplan-map-character"
+    });
+}
+
+
+function perbaruiGambarKarakter() {
+    const gambar = document.getElementById("weather-character");
+    if (!gambar) return;
+
+    const nomor = selectedCharacter + 1;
+    const akhiran = kategoriAksesoriCuaca === "cerah"
+        ? ""
+        : "_" + kategoriAksesoriCuaca;
+
+    gambar.src = akhiran
+        ? `Karakter${nomor}${akhiran}.png`
+        : `karakter${nomor}.png`;
+}
+
+function perbaruiDuniaCuaca(code) {
+    const world = document.getElementById("weather-world");
+    const rain = document.getElementById("world-rain");
+    const icon = document.querySelector(".world-weather-info .weather-icon");
+
+    if (!world || !rain || !icon) return;
+
+    const kode = Number(code);
+
+    world.classList.remove(
+        "weather-clear", "weather-cloudy", "weather-fog", "weather-rain"
+    );
+
+    if ([65, 66, 67, 82, 95, 96, 99].includes(kode)) {
+        kategoriAksesoriCuaca = "jas";
+        world.classList.add("weather-rain");
+        rain.style.display = "block";
+        icon.textContent = [95, 96, 99].includes(kode) ? "⛈️" : "🌧️";
+
+    } else if ([51, 53, 55, 61, 63, 80, 81].includes(kode)) {
+        kategoriAksesoriCuaca = "payung";
+        world.classList.add("weather-rain");
+        rain.style.display = "block";
+        icon.textContent = "🌦️";
+
+    } else if ([45, 48].includes(kode)) {
+        kategoriAksesoriCuaca = "syal";
+        world.classList.add("weather-fog");
+        rain.style.display = "none";
+        icon.textContent = "🌫️";
+
+    } else if ([2, 3].includes(kode)) {
+        kategoriAksesoriCuaca = "syal";
+        world.classList.add("weather-cloudy");
+        rain.style.display = "none";
+        icon.textContent = "☁️";
+
+    } else {
+        kategoriAksesoriCuaca = "cerah";
+        world.classList.add("weather-clear");
+        rain.style.display = "none";
+        icon.textContent = "☀️";
+    }
+
+    perbaruiGambarKarakter();
+}
+
+
 async function ambilCuacaLive() {
     const status = document.getElementById("live-weather-status");
     status.textContent = "Fungsi cuaca live dijalankan...";
@@ -60,6 +145,8 @@ async function ambilCuacaLive() {
 
         document.getElementById("live-condition").textContent =
             deskripsiCuaca(cuaca.weather_code);
+
+        perbaruiDuniaCuaca(cuaca.weather_code);
 
         status.textContent = "Data cuaca berhasil diperbarui";
 
@@ -262,6 +349,11 @@ characterButtons.forEach((button, index) => {
     button.addEventListener("click", () => {
         selectedCharacter = index;
 
+        const weatherCharacter = document.getElementById("weather-character");
+        if (weatherCharacter) {
+            perbaruiGambarKarakter();
+        }
+
         characterButtons.forEach((other, i) => {
             other.classList.toggle("selected", i === index);
             other.setAttribute("aria-pressed", i === index ? "true" : "false");
@@ -335,6 +427,11 @@ window.initRainMap = function () {
                 if (!window.gpsPernahDitemukan) {
                     window.rainMap.setView(lokasiTerakhir, 17);
                     window.gpsPernahDitemukan = true;
+                } else {
+                    window.rainMap.panTo(lokasiTerakhir, {
+                        animate: true,
+                        duration: 0.5
+                    });
                 }
 
                 ubahStatusGPS(
@@ -397,6 +494,8 @@ const calendarGrid = document.getElementById("calendar-grid");
 const calendarMonth = document.getElementById("calendar-month");
 const activityModal = document.getElementById("activity-modal");
 const modalDateTitle = document.getElementById("modal-date-title");
+const selectedDateTitle = document.getElementById("selected-date-title");
+const openActivityModal = document.getElementById("open-activity-modal");
 
 function tanggalLokal(date) {
     const year = date.getFullYear();
@@ -479,11 +578,10 @@ function renderCalendar() {
             selectedDate = dateString;
             dateInput.value = dateString;
             modalDateTitle.textContent = formatTanggal(dateString);
+            if (selectedDateTitle) selectedDateTitle.textContent = formatTanggal(dateString);
 
             renderCalendar();
             tampilkanKegiatan();
-
-            activityModal.hidden = false;
         });
 
         calendarGrid.appendChild(button);
@@ -551,6 +649,13 @@ document.getElementById("next-week")?.addEventListener("click", () => {
     renderCalendar();
 });
 
+// Buka popup melalui tombol Tambah Kegiatan
+openActivityModal?.addEventListener("click", () => {
+    modalDateTitle.textContent = formatTanggal(selectedDate);
+    dateInput.value = selectedDate;
+    activityModal.hidden = false;
+});
+
 // Tutup popup
 document.getElementById("close-modal")?.addEventListener("click", () => {
     activityModal.hidden = true;
@@ -568,6 +673,7 @@ dateInput?.addEventListener("change", () => {
     if (dateInput.value) {
         selectedDate = dateInput.value;
         modalDateTitle.textContent = formatTanggal(selectedDate);
+        if (selectedDateTitle) selectedDateTitle.textContent = formatTanggal(selectedDate);
         renderCalendar();
         tampilkanKegiatan();
     }
@@ -586,6 +692,13 @@ tombolSimpanLama?.addEventListener("click", () => {
 // Inisialisasi kalender
 selectedDate = tanggalLokal(new Date());
 dateInput.value = selectedDate;
+modalDateTitle.textContent = formatTanggal(selectedDate);
+if (selectedDateTitle) selectedDateTitle.textContent = formatTanggal(selectedDate);
 
 renderCalendar();
 tampilkanKegiatan();
+
+
+
+
+

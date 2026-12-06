@@ -4,10 +4,39 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RainPlan Bandung</title>
-    <link rel="stylesheet" href="style.css?v=game1">
+    <link rel="stylesheet" href="style.css?v=pixelworld2">
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
+
+<!-- RAINPLAN LOADING SCREEN -->
+<div id="loading-screen">
+    <div class="loading-content">
+        <div class="loading-title">RAINPLAN</div>
+        <div class="loading-subtitle">BANDUNG WEATHER ADVENTURE</div>
+
+        <div class="loading-world">
+            <div class="loading-cloud cloud-a">☁</div>
+            <div class="loading-cloud cloud-b">☁</div>
+            <div class="loading-ground"></div>
+            <img
+                id="loading-character"
+                src="karakter1.png"
+                alt="Karakter RainPlan"
+            >
+        </div>
+
+        <div class="loading-message" id="loading-message">
+            Menyiapkan petualanganmu...
+        </div>
+
+        <div class="loading-bar">
+            <div class="loading-progress" id="loading-progress"></div>
+        </div>
+
+        <div class="loading-percent" id="loading-percent">0%</div>
+    </div>
+</div>
 
 <header class="header">
     <div class="header-content">
@@ -38,18 +67,81 @@
 
         <div class="dashboard-layout">
 
-            <!-- KARTU CUACA -->
+            <!-- PIXEL WEATHER WORLD -->
             <section class="live-weather">
                 <div class="weather-heading">
-                    <span>CUACA TERKINI</span>
+                    <span>RAINPLAN WEATHER WORLD</span>
                     <span>📍 Bandung</span>
                 </div>
 
-                <div class="weather-main">
-                    <div class="weather-icon">🌤️</div>
-                    <div>
-                        <h3 id="live-condition">--</h3>
-                        <p id="live-temperature">--°C</p>
+                <div class="weather-world" id="weather-world">
+                    <div class="world-sky">
+                        <div class="world-sun"></div>
+
+                        <div class="world-cloud cloud-one">
+                            <span></span><span></span><span></span>
+                        </div>
+                        <div class="world-cloud cloud-two">
+                            <span></span><span></span><span></span>
+                        </div>
+
+                    </div>
+
+                    <div class="world-mountains">
+                        <div class="mountain-track">
+                            <div class="mountain-scene">
+                                <div class="mountain mountain-back"></div>
+                                <div class="mountain mountain-front"></div>
+                            </div>
+                            <div class="mountain-scene">
+                                <div class="mountain mountain-back"></div>
+                                <div class="mountain mountain-front"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="world-town">
+                        <div class="town-track">
+                            <div class="town-scene">
+                                <div class="pixel-building building-one"></div>
+                                <div class="pixel-building building-two"></div>
+                                <div class="pixel-building building-three"></div>
+                                <div class="pixel-tree tree-one"></div>
+                                <div class="pixel-tree tree-two"></div>
+                            </div>
+                            <div class="town-scene">
+                                <div class="pixel-building building-one"></div>
+                                <div class="pixel-building building-two"></div>
+                                <div class="pixel-building building-three"></div>
+                                <div class="pixel-tree tree-one"></div>
+                                <div class="pixel-tree tree-two"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="world-ground"></div>
+
+                        <div class="world-rain" id="world-rain">
+                            <i></i><i></i><i></i><i></i><i></i><i></i>
+                        </div>
+
+                    <div class="world-weather-info">
+                        <div class="weather-icon">🌤️</div>
+                        <div class="weather-main">
+                            <h3 id="live-condition">--</h3>
+                            <p id="live-temperature">--°C</p>
+                        </div>
+                    </div>
+
+                    <img
+                        src="karakter1.png"
+                        alt="Karakter RainPlan"
+                        id="weather-character"
+                        class="world-character"
+                    >
+                    <div id="weather-accessory" class="weather-accessory" aria-hidden="true">
+                        <span class="rain-umbrella">☂️</span>
+                        <span class="rain-coat">🧥</span>
                     </div>
                 </div>
 
@@ -69,31 +161,78 @@
                 <small id="live-weather-time"></small>
             </section>
 
-            <!-- KALENDER MINGGUAN -->
-            <section class="calendar-card">
-                <div class="calendar-heading">
+            <!-- QUEST JOURNAL -->
+            <section class="quest-card">
+                <div class="quest-heading">
                     <div>
-                        <h3>Kalender Kegiatan</h3>
-                        <p>Atur rencana aktivitasmu</p>
+                        <h3>Quest Journal</h3>
+                        <p id="selected-date-title">Kegiatan hari ini</p>
                     </div>
-                    <div class="calendar-navigation">
-                        <button id="prev-week" type="button">‹</button>
-                        <button id="next-week" type="button">›</button>
-                    </div>
+                    <span>📖</span>
                 </div>
 
-                <div id="calendar-month"></div>
+                <ul id="activity-list">
+                    <li>Memuat kegiatan...</li>
+                </ul>
 
-                <div class="calendar-grid" id="calendar-grid">
-                    <!-- Tanggal dibuat melalui JavaScript -->
-                </div>
-
-                <div class="calendar-legend">
-                    <span><i class="today-dot"></i> Hari ini</span>
-                    <span><i class="activity-dot"></i> Ada kegiatan</span>
-                </div>
+                <button type="button" id="open-activity-modal">
+                    + Tambah Kegiatan
+                </button>
             </section>
         </div>
+
+        <!-- PARAMETER CUACA -->
+        <section class="weather-parameter-section">
+            <h3>Parameter Cuaca</h3>
+            <div class="weather-parameter-grid">
+                <div class="weather-parameter">
+                    <span>Indeks UV</span>
+                    <strong id="live-uv">—</strong>
+                </div>
+                <div class="weather-parameter">
+                    <span>Suhu terasa</span>
+                    <strong id="live-apparent">—</strong>
+                </div>
+                <div class="weather-parameter">
+                    <span>Kecepatan angin</span>
+                    <strong id="live-wind">—</strong>
+                </div>
+                <div class="weather-parameter">
+                    <span>Arah angin</span>
+                    <strong id="live-wind-direction">—</strong>
+                </div>
+                <div class="weather-parameter">
+                    <span>Matahari terbenam</span>
+                    <strong id="live-sunset">—</strong>
+                </div>
+                <div class="weather-parameter">
+                    <span>Tekanan udara</span>
+                    <strong id="live-pressure">—</strong>
+                </div>
+            </div>
+        </section>
+
+        <!-- CALENDAR BOARD -->
+        <section class="calendar-card">
+            <div class="calendar-heading">
+                <div>
+                    <h3>Calendar Board</h3>
+                    <p>Pilih tanggal untuk melihat cuaca dan kegiatan</p>
+                </div>
+                <div class="calendar-navigation">
+                    <button id="prev-week" type="button">‹</button>
+                    <button id="next-week" type="button">›</button>
+                </div>
+            </div>
+
+            <div id="calendar-month"></div>
+            <div class="calendar-grid" id="calendar-grid"></div>
+
+            <div class="calendar-legend">
+                <span><i class="today-dot"></i> Hari ini</span>
+                <span><i class="activity-dot"></i> Ada kegiatan</span>
+            </div>
+        </section>
     </section>
 
     <!-- POPUP KEGIATAN -->
@@ -105,13 +244,6 @@
                     <p>Rencana aktivitas pada tanggal ini</p>
                 </div>
                 <button type="button" id="close-modal" aria-label="Tutup">×</button>
-            </div>
-
-            <div class="activity-content">
-                <h4>Kegiatan tersimpan</h4>
-                <ul id="activity-list">
-                    <li>Kegiatan yang disimpan akan muncul di sini.</li>
-                </ul>
             </div>
 
             <div class="activity-form">
@@ -167,6 +299,48 @@
                 ◎ Lokasi Saya
             </button>
         </div>
+
+        <!-- PARTY ROOM / KOLABORASI -->
+        <section class="collab-card">
+            <div class="collab-heading">
+                <div>
+                    <h3>Party Room</h3>
+                    <p>Jelajahi Bandung bersama teman-temanmu!</p>
+                </div>
+                <span class="collab-limit">MAX. 4 PEMAIN</span>
+            </div>
+
+            <div class="collab-options">
+                <div class="collab-option">
+                    <div class="collab-icon">✦</div>
+                    <h4>Buat Ruang</h4>
+                    <p>Buat ruang baru dan undang temanmu menggunakan kode.</p>
+                    <button type="button" id="create-room-btn" disabled>
+                        + Buat Ruang
+                    </button>
+                </div>
+
+                <div class="collab-option">
+                    <div class="collab-icon">✧</div>
+                    <h4>Gabung Ruang</h4>
+                    <p>Masukkan kode ruang dari temanmu.</p>
+                    <input
+                        type="text"
+                        id="room-code-input"
+                        placeholder="Masukkan kode ruang"
+                        maxlength="12"
+                        autocomplete="off"
+                    >
+                    <button type="button" id="join-room-btn" disabled>
+                        Gabung Ruang
+                    </button>
+                </div>
+            </div>
+
+            <p class="collab-status" id="collab-status">
+                Fitur kolaborasi sedang dipersiapkan.
+            </p>
+        </section>
 
         <section class="character-section">
             <h3>Pilih Karakter</h3>
@@ -228,6 +402,76 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="script.js?v=gps1"></script>
+
+<script>
+(() => {
+    const screen = document.getElementById("loading-screen");
+    const character = document.getElementById("loading-character");
+    const progress = document.getElementById("loading-progress");
+    const percent = document.getElementById("loading-percent");
+    const message = document.getElementById("loading-message");
+
+    if (!screen || !progress || !percent || !message) return;
+
+    // Gunakan karakter aktif; default karakter 1.
+    const nomorKarakter = Number.isInteger(selectedCharacter)
+        ? selectedCharacter + 1
+        : 1;
+
+    let urutanKarakter = 1;
+
+    if (character) {
+        character.src = "karakter1.png";
+
+        setInterval(() => {
+            urutanKarakter = (urutanKarakter % 4) + 1;
+            character.src = `karakter${urutanKarakter}.png`;
+        }, 700);
+    }
+
+    const mulai = performance.now();
+    let halamanSiap = document.readyState === "complete";
+    const durasiMinimum = 5000;
+
+    window.addEventListener("load", () => {
+        halamanSiap = true;
+    }, { once: true });
+
+    const pesan = [
+        [0, "Menyiapkan petualanganmu..."],
+        [30, "Memuat dunia cuaca Bandung..."],
+        [60, "Menyiapkan peta dan kegiatan..."],
+        [85, "Hampir siap, petualang!"]
+    ];
+
+    const timer = setInterval(() => {
+        const waktu = performance.now() - mulai;
+        const nilai = Math.min(95, Math.floor(waktu / durasiMinimum * 95));
+
+        progress.style.width = nilai + "%";
+        percent.textContent = nilai + "%";
+
+        const pesanAktif = pesan.filter(item => nilai >= item[0]).pop();
+        if (pesanAktif) message.textContent = pesanAktif[1];
+
+        if (halamanSiap && waktu >= durasiMinimum) {
+            clearInterval(timer);
+            if (character) {
+                // Hentikan pergantian karakter saat loading selesai.
+                character.dataset.loadingFinished = "true";
+            }
+            progress.style.width = "100%";
+            percent.textContent = "100%";
+            message.textContent = "Petualangan dimulai!";
+
+            setTimeout(() => {
+                screen.classList.add("loading-hidden");
+                setTimeout(() => screen.remove(), 600);
+            }, 300);
+        }
+    }, 80);
+})();
+</script>
 
 </body>
 </html>
