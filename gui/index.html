@@ -4,141 +4,220 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RainPlan Bandung</title>
-    <link rel="stylesheet" href="style.css?v=787ebc1">
-<link
-    rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-/>
+    <link rel="stylesheet" href="style.css?v=redesign1">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
 
-    <header class="header">
-        <h1>RainPlan Bandung</h1>
-        <p>Sistem Prediksi Hujan Berbasis Machine Learning untuk Mendukung Perencanaan Aktivitas di Kota Bandung</p>
-
-        <div class="project-info">
-            <p><strong>Dosen Pengampu:</strong> Nanang Dwi Ardi, S.Si., M.T.</p>
-
-            <h3>Anggota Kelompok</h3>
-            <ol>
-                <li>Citra Suci Rachmawati(2601682)</li>
-                <li>Malik Fathan Annisyaf(2601371)</li>
-                <li>Muhammad Farrel Alfarisi(2613387)</li>
-                <li>Najya Belva Putri Bratania(2602534)</li>
-            </ol>
-        </div>
-    </header>
-
-    <nav class="navigation">
-        <button onclick="showPage('page1')">Atur Kegiatan</button>
-        <button onclick="showPage('page2')">Peta Bandung</button>
-        <button onclick="showPage('page3')">Pilih Karakter</button>
-        <button onclick="showPage('page4')">Daftar Kegiatan</button>
-    </nav>
-
-    <main>
-        <section class="page active" id="page1">
-            <h2>Atur Kegiatan</h2>
-<div class="live-weather">
-    <h3>Cuaca Terkini Bandung</h3>
-    <p id="live-weather-status">Mengambil data cuaca...</p>
-
-    <div class="weather-details">
+<header class="header">
+    <div class="header-content">
         <div>
-            <strong id="live-temperature">--°C</strong>
-            <span>Suhu</span>
+            <h1>RainPlan Bandung <span>☁</span></h1>
+            <p>Sistem Prediksi Hujan Berbasis Machine Learning untuk Mendukung Perencanaan Aktivitas di Kota Bandung</p>
         </div>
-        <div>
-            <strong id="live-humidity">--%</strong>
-            <span>Kelembapan</span>
+        <div class="header-decoration">🌦️</div>
+    </div>
+</header>
+
+<nav class="navigation">
+    <button class="nav-btn active" onclick="showPage('page1', this)">
+        ☀ Cuaca & Kegiatan
+    </button>
+    <button class="nav-btn" onclick="showPage('page2', this)">
+        🗺 Peta Bandung
+    </button>
+</nav>
+
+<main>
+    <!-- HALAMAN CUACA DAN KEGIATAN -->
+    <section class="page active" id="page1">
+        <div class="section-heading">
+            <h2>Cuaca & Kegiatan</h2>
+            <p>Rencanakan aktivitasmu bersama prakiraan cuaca Bandung.</p>
         </div>
-        <div>
-            <strong id="live-rain">-- mm</strong>
-            <span>Curah hujan</span>
+
+        <div class="dashboard-layout">
+
+            <!-- KARTU CUACA -->
+            <section class="live-weather">
+                <div class="weather-heading">
+                    <span>CUACA TERKINI</span>
+                    <span>📍 Bandung</span>
+                </div>
+
+                <div class="weather-main">
+                    <div class="weather-icon">🌤️</div>
+                    <div>
+                        <h3 id="live-condition">--</h3>
+                        <p id="live-temperature">--°C</p>
+                    </div>
+                </div>
+
+                <p id="live-weather-status">Mengambil data cuaca...</p>
+
+                <div class="weather-details">
+                    <div>
+                        <strong id="live-humidity">--%</strong>
+                        <span>Kelembapan</span>
+                    </div>
+                    <div>
+                        <strong id="live-rain">-- mm</strong>
+                        <span>Curah hujan</span>
+                    </div>
+                </div>
+
+                <small id="live-weather-time"></small>
+            </section>
+
+            <!-- KALENDER MINGGUAN -->
+            <section class="calendar-card">
+                <div class="calendar-heading">
+                    <div>
+                        <h3>Kalender Kegiatan</h3>
+                        <p>Atur rencana aktivitasmu</p>
+                    </div>
+                    <div class="calendar-navigation">
+                        <button id="prev-week" type="button">‹</button>
+                        <button id="next-week" type="button">›</button>
+                    </div>
+                </div>
+
+                <div id="calendar-month"></div>
+
+                <div class="calendar-grid" id="calendar-grid">
+                    <!-- Tanggal dibuat melalui JavaScript -->
+                </div>
+
+                <div class="calendar-legend">
+                    <span><i class="today-dot"></i> Hari ini</span>
+                    <span><i class="activity-dot"></i> Ada kegiatan</span>
+                </div>
+            </section>
         </div>
-        <div>
-            <strong id="live-condition">--</strong>
-            <span>Kondisi</span>
+    </section>
+
+    <!-- POPUP KEGIATAN -->
+    <div class="modal-overlay" id="activity-modal" hidden>
+        <div class="activity-modal">
+            <div class="modal-heading">
+                <div>
+                    <h3 id="modal-date-title">Kegiatan</h3>
+                    <p>Rencana aktivitas pada tanggal ini</p>
+                </div>
+                <button type="button" id="close-modal" aria-label="Tutup">×</button>
+            </div>
+
+            <div class="activity-content">
+                <h4>Kegiatan tersimpan</h4>
+                <ul id="activity-list">
+                    <li>Kegiatan yang disimpan akan muncul di sini.</li>
+                </ul>
+            </div>
+
+            <div class="activity-form">
+                <h4>Tambah Kegiatan</h4>
+
+                <label for="activity-date">Tanggal</label>
+                <input type="date" id="activity-date">
+
+                <label for="activity-name">Nama Kegiatan</label>
+                <input type="text" id="activity-name" placeholder="Contoh: Berangkat kuliah">
+
+                <label for="activity-location">Lokasi</label>
+                <input type="text" id="activity-location" placeholder="Masukkan lokasi kegiatan">
+
+                <div class="time-fields">
+                    <div>
+                        <label for="start-time">Waktu Mulai</label>
+                        <input type="time" id="start-time">
+                    </div>
+                    <div>
+                        <label for="end-time">Waktu Selesai</label>
+                        <input type="time" id="end-time">
+                    </div>
+                </div>
+
+                <button type="button" id="predict-btn">☂ Cek Prediksi Hujan</button>
+                <p id="prediction-result">Hasil prediksi akan ditampilkan di sini.</p>
+
+                <button type="button" id="save-btn">Simpan Kegiatan</button>
+            </div>
         </div>
     </div>
 
-    <small id="live-weather-time"></small>
-</div>
+    <!-- HALAMAN PETA -->
+    <section class="page" id="page2">
+        <div class="section-heading">
+            <h2>Peta Bandung</h2>
+            <p>Jelajahi Bandung bersama karakter pilihanmu.</p>
+        </div>
 
-            <label for="activity-date">Tanggal:</label>
-            <input type="date" id="activity-date">
+        <div class="map-card">
+            <div class="map-heading">
+                <div>
+                    <h3>Lokasi Pengguna</h3>
+                    <p id="location-status">Menunggu izin lokasi...</p>
+                </div>
+                <span class="gps-indicator" id="gps-indicator">● GPS</span>
+            </div>
 
-            <label for="start-time">Waktu Mulai:</label>
-            <input type="time" id="start-time">
+            <div id="map"></div>
 
-            <label for="end-time">Waktu Selesai:</label>
-            <input type="time" id="end-time">
+            <button type="button" id="location-btn">
+                ◎ Lokasi Saya
+            </button>
+        </div>
 
-            <label for="activity-name">Nama Kegiatan:</label>
-            <input type="text" id="activity-name" placeholder="Contoh: Berangkat kuliah">
+        <section class="character-section">
+            <h3>Pilih Karakter</h3>
+            <p>Karakter yang kamu pilih akan muncul di peta.</p>
 
-            <label for="activity-location">Lokasi:</label>
-            <input type="text" id="activity-location" placeholder="Masukkan lokasi kegiatan">
+            <div class="characters">
+                <button type="button" class="character" data-character="1">
+                    <img src="karakter1.png" alt="Karakter 1">
+                    <span>Karakter 1</span>
+                </button>
 
-            <button type="button" id="predict-btn">Cek Prediksi</button>
-            <p id="prediction-result">Hasil prediksi akan ditampilkan di sini.</p>
+                <button type="button" class="character" data-character="2">
+                    <img src="karakter2.png" alt="Karakter 2">
+                    <span>Karakter 2</span>
+                </button>
 
-            <button type="button" id="save-btn">Simpan Kegiatan</button>
+                <button type="button" class="character" data-character="3">
+                    <img src="karakter3.png" alt="Karakter 3">
+                    <span>Karakter 3</span>
+                </button>
+
+                <button type="button" class="character" data-character="4">
+                    <img src="karakter4.png" alt="Karakter 4">
+                    <span>Karakter 4</span>
+                </button>
+            </div>
         </section>
+    </section>
+</main>
 
-<section class="page" id="page2">
-    <h2>Peta Bandung</h2>
-    <div id="map"></div>
-<div class="map-controls">
-    <button id="start-route-btn" type="button">▶ Mulai</button>
-    <button id="stop-route-btn" type="button">■ Berhenti</button>
-</div>
-
-<p id="route-status">Karakter sedang berjalan.</p>
-    <button type="button" id="location-btn">Tampilkan Lokasi Saya</button>
-    <p id="location-status">Lokasi belum diaktifkan.</p>
-</section>
-
-        <section class="page" id="page3">
-            <h2>Pilih Karakter</h2>
-<div class="characters">
-    <button type="button" class="character" data-character="1">
-        <img src="karakter1.png" alt="Karakter 1">
-        <span>Karakter 1</span>
-    </button>
-
-    <button type="button" class="character" data-character="2">
-        <img src="karakter2.png" alt="Karakter 2">
-        <span>Karakter 2</span>
-    </button>
-
-    <button type="button" class="character" data-character="3">
-        <img src="karakter3.png" alt="Karakter 3">
-        <span>Karakter 3</span>
-    </button>
-
-    <button type="button" class="character" data-character="4">
-        <img src="karakter4.png" alt="Karakter 4">
-        <span>Karakter 4</span>
-    </button>
-</div>
-        </section>
-
-        <section class="page" id="page4">
-            <h2>Daftar Kegiatan</h2>
-            <ul id="activity-list">
-                <li>Kegiatan yang disimpan akan muncul di sini.</li>
-            </ul>
-        </section>
-    </main>
+<footer class="footer">
+    <h3>RainPlan Bandung</h3>
+    <p><strong>Dosen Pengampu:</strong> Nanang Dwi Ardi, S.Si., M.T.</p>
+    <p><strong>Anggota Kelompok</strong></p>
+    <p>Citra Suci Rachmawati · Malik Fathan Annisyaf</p>
+    <p>Muhammad Farrel Alfarisi · Najya Belva Putri Bratania</p>
+</footer>
 
 <script>
-    function showPage(pageId) {
-        document.querySelectorAll(".page").forEach(function(page) {
+    function showPage(pageId, button) {
+        document.querySelectorAll(".page").forEach(page => {
             page.classList.remove("active");
         });
 
         document.getElementById(pageId).classList.add("active");
+
+        document.querySelectorAll(".nav-btn").forEach(btn => {
+            btn.classList.remove("active");
+        });
+
+        if (button) button.classList.add("active");
 
         if (pageId === "page2" && window.initRainMap) {
             window.initRainMap();
@@ -147,6 +226,7 @@
 </script>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="script.js?v=787ebc1"></script>
+<script src="script.js?v=redesign1"></script>
+
 </body>
 </html>

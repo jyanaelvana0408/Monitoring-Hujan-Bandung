@@ -237,7 +237,6 @@ saveBtn?.addEventListener("click", () => {
     resultBox.textContent = "Kegiatan berhasil disimpan!";
 });
 
-tampilkanKegiatan();
 
 // PILIH KARAKTER
 
@@ -418,3 +417,206 @@ locationBtn?.addEventListener("click", () => {
         }
     );
 });
+// ===================================
+// KALENDER MINGGUAN RAINPLAN
+// ===================================
+
+let selectedDate = "";
+let weekOffset = 0;
+
+const calendarGrid = document.getElementById("calendar-grid");
+const calendarMonth = document.getElementById("calendar-month");
+const activityModal = document.getElementById("activity-modal");
+const modalDateTitle = document.getElementById("modal-date-title");
+
+function tanggalLokal(date) {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+}
+
+function formatTanggal(dateString) {
+    return new Date(dateString + "T00:00:00").toLocaleDateString(
+        "id-ID",
+        {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric"
+        }
+    );
+}
+
+function renderCalendar() {
+    if (!calendarGrid || !calendarMonth) return;
+
+    const today = new Date();
+    const sunday = new Date(
+        today.getFullYear(),
+        today.getMonth(),
+        today.getDate() - today.getDay() + weekOffset * 7
+    );
+
+    const saturday = new Date(sunday);
+    saturday.setDate(sunday.getDate() + 6);
+
+    const opsiBulan = { month: "long", year: "numeric" };
+
+    calendarMonth.textContent =
+        sunday.toLocaleDateString("id-ID", opsiBulan) +
+        (sunday.getMonth() !== saturday.getMonth()
+            ? " – " + saturday.toLocaleDateString("id-ID", opsiBulan)
+            : "");
+
+    const activities = ambilKegiatan();
+    const datesWithActivities = new Set(
+        activities.map(activity => activity.date)
+    );
+
+    calendarGrid.innerHTML = "";
+
+    const namaHari = [
+        "Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"
+    ];
+
+    for (let i = 0; i < 7; i++) {
+        const date = new Date(sunday);
+        date.setDate(sunday.getDate() + i);
+
+        const dateString = tanggalLokal(date);
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.className = "calendar-day";
+        button.innerHTML = `
+            <span>${namaHari[i]}</span>
+            <strong>${date.getDate()}</strong>
+        `;
+
+        if (dateString === tanggalLokal(today)) {
+            button.classList.add("today");
+        }
+
+        if (datesWithActivities.has(dateString)) {
+            button.classList.add("has-activity");
+        }
+
+        if (dateString === selectedDate) {
+            button.classList.add("selected");
+        }
+
+        button.addEventListener("click", () => {
+            selectedDate = dateString;
+            dateInput.value = dateString;
+            modalDateTitle.textContent = formatTanggal(dateString);
+
+            renderCalendar();
+            tampilkanKegiatan();
+
+            activityModal.hidden = false;
+        });
+
+        calendarGrid.appendChild(button);
+    }
+}
+
+// Tampilkan kegiatan sesuai tanggal yang dipilih
+function tampilkanKegiatan() {
+    if (!activityList) return;
+
+    const activities = ambilKegiatan().filter(
+        activity => activity.date === selectedDate
+    );
+
+    activityList.innerHTML = "";
+
+    if (activities.length === 0) {
+        const item = document.createElement("li");
+        item.textContent = "Belum ada kegiatan pada tanggal ini.";
+        activityList.appendChild(item);
+        return;
+    }
+
+    activities.forEach(activity => {
+        const item = document.createElement("li");
+
+        item.textContent =
+            `${activity.name} — ${activity.start}–${activity.end} | ` +
+            `${activity.location} | ${activity.category || "Belum diprediksi"}`;
+
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.textContent = "Hapus";
+
+        removeBtn.addEventListener("click", () => {
+            const updated = ambilKegiatan();
+            const index = updated.indexOf(activity);
+
+            if (index !== -1) {
+                updated.splice(index, 1);
+                localStorage.setItem(
+                    "rainplan_activities",
+                    JSON.stringify(updated)
+                );
+            }
+
+            tampilkanKegiatan();
+            renderCalendar();
+        });
+
+        item.appendChild(document.createTextNode(" "));
+        item.appendChild(removeBtn);
+        activityList.appendChild(item);
+    });
+}
+
+// Navigasi minggu
+document.getElementById("prev-week")?.addEventListener("click", () => {
+    weekOffset--;
+    renderCalendar();
+});
+
+document.getElementById("next-week")?.addEventListener("click", () => {
+    weekOffset++;
+    renderCalendar();
+});
+
+// Tutup popup
+document.getElementById("close-modal")?.addEventListener("click", () => {
+    activityModal.hidden = true;
+});
+
+// Klik area luar popup
+activityModal?.addEventListener("click", event => {
+    if (event.target === activityModal) {
+        activityModal.hidden = true;
+    }
+});
+
+// Tanggal form mengikuti tanggal yang dipilih
+dateInput?.addEventListener("change", () => {
+    if (dateInput.value) {
+        selectedDate = dateInput.value;
+        modalDateTitle.textContent = formatTanggal(selectedDate);
+        renderCalendar();
+        tampilkanKegiatan();
+    }
+});
+
+// Perbarui kalender setelah kegiatan disimpan
+const tombolSimpanLama = saveBtn;
+
+tombolSimpanLama?.addEventListener("click", () => {
+    setTimeout(() => {
+        renderCalendar();
+        tampilkanKegiatan();
+    }, 100);
+});
+
+// Inisialisasi kalender
+selectedDate = tanggalLokal(new Date());
+dateInput.value = selectedDate;
+
+renderCalendar();
+tampilkanKegiatan();
