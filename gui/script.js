@@ -161,6 +161,12 @@ async function ambilCuacaLive() {
         isiParameter("live-wind-direction", angka(cuaca.wind_direction_10m, "°"));
         isiParameter("live-pressure", angka(cuaca.surface_pressure, " hPa"));
 
+        const sunrise = data.daily?.sunrise?.[0];
+        isiParameter(
+            "live-sunrise",
+            sunrise ? sunrise.slice(11, 16) + " WIB" : "—"
+        );
+
         const sunset = data.daily?.sunset?.[0];
         isiParameter(
             "live-sunset",
@@ -540,17 +546,26 @@ function formatTanggal(dateString) {
     );
 }
 
+function ikonKodeCuaca(code) {
+    const kode = Number(code);
+
+    if (kode === 0) return "☀️";
+    if (kode === 1 || kode === 2) return "🌤️";
+    if (kode === 3) return "☁️";
+    if (kode === 45 || kode === 48) return "🌫️";
+    if ([51, 53, 55, 56, 57].includes(kode)) return "🌦️";
+    if ([61, 63, 65, 66, 67, 80, 81, 82].includes(kode)) return "🌧️";
+    if ([71, 73, 75, 77, 85, 86].includes(kode)) return "❄️";
+    if ([95, 96, 99].includes(kode)) return "⛈️";
+
+    return "";
+}
+
 function ikonCuacaKalender(dateString) {
     const ramalan = calendarForecast.find(item => item.date === dateString);
-    if (!ramalan) return "";
+    if (!ramalan || ramalan.weather_code == null) return "";
 
-    const rain = Number(ramalan.rain_mm);
-    if (!Number.isFinite(rain)) return "";
-
-    if (rain < 1) return "☀";
-    if (rain < 5) return "🌦";
-    if (rain < 10) return "🌧";
-    return "⛈";
+    return ikonKodeCuaca(ramalan.weather_code);
 }
 
 function muatRamalanKalender() {
@@ -558,15 +573,28 @@ function muatRamalanKalender() {
 
     calendarForecastLoading = true;
 
-    fetch("ramalan-kalender.json")
+    fetch(WEATHER_API_URL, { cache: "no-store" })
         .then(response => {
             if (!response.ok) throw new Error("HTTP " + response.status);
             return response.json();
         })
         .then(data => {
-            calendarForecast = Array.isArray(data.forecast) ? data.forecast : [];
+            const daily = data.daily || {};
+            const dates = daily.time || [];
+            const codes = daily.weather_code || [];
+
+            calendarForecast = dates.map((date, index) => ({
+                date: date,
+                weather_code: codes[index]
+            }));
+
+            if (!calendarForecast.length) {
+                throw new Error("Data ramalan harian kosong");
+            }
         })
-        .catch(error => console.error("Ramalan kalender:", error))
+        .catch(error => {
+            console.error("Ramalan kalender:", error);
+        })
         .finally(() => {
             calendarForecastLoading = false;
             calendarForecastLoaded = true;

@@ -50,7 +50,7 @@ PARAMS = {
     "longitude": 107.6069,
     "timezone": "Asia/Jakarta",
     "past_days": 7,
-    "forecast_days": 3,
+    "forecast_days": 7,
     "current": (
         "temperature_2m,relative_humidity_2m,"
         "apparent_temperature,precipitation,rain,weather_code,"
@@ -59,7 +59,7 @@ PARAMS = {
     "daily": (
         "temperature_2m_max,temperature_2m_min,"
         "precipitation_sum,precipitation_probability_max,"
-        "weather_code,sunset"
+        "weather_code,sunrise,sunset"
     )
 }
 
@@ -291,6 +291,12 @@ class Handler(BaseHTTPRequestHandler):
                 hasil = json.dumps({
                     "source": "Open-Meteo",
                     "current": data["current"],
+                    "daily": {
+                        "time": data["daily"]["time"],
+                        "weather_code": data["daily"]["weather_code"],
+                        "sunrise": data["daily"]["sunrise"],
+                        "sunset": data["daily"]["sunset"]
+                    },
                     "timezone": data.get("timezone", "Asia/Jakarta")
                 }).encode("utf-8")
 
