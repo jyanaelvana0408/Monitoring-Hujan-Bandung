@@ -135,12 +135,34 @@ function tampilkanCuacaTanggal(dateString) {
 
     const data = weatherDataCache;
     const daily = data.daily || {};
+    const hourly = data.hourly || {};
     const index = (daily.time || []).indexOf(dateString);
     const today = data.current?.time?.slice(0, 10);
     const status = document.getElementById("live-weather-status");
     const labelKelembapan = document.querySelector(
         "#live-humidity"
     )?.parentElement?.querySelector("span");
+
+    const tampilkan = (id, nilai, satuan = "") => {
+        isiParameterCuaca(
+            id,
+            nilai == null || !Number.isFinite(Number(nilai))
+                ? "—"
+                : Number(nilai).toFixed(1) + satuan
+        );
+    };
+
+    const sunrise = daily.sunrise?.[index];
+    const sunset = daily.sunset?.[index];
+
+    isiParameterCuaca(
+        "live-sunrise",
+        sunrise ? sunrise.slice(11, 16) + " WIB" : "—"
+    );
+    isiParameterCuaca(
+        "live-sunset",
+        sunset ? sunset.slice(11, 16) + " WIB" : "—"
+    );
 
     if (dateString === today) {
         const cuaca = data.current;
@@ -152,42 +174,35 @@ function tampilkanCuacaTanggal(dateString) {
         if (labelKelembapan) labelKelembapan.textContent = "Kelembapan";
 
         isiParameterCuaca("live-uv", cuaca.uv_index ?? "—");
-        isiParameterCuaca("live-apparent",
-            cuaca.apparent_temperature == null ? "—" : cuaca.apparent_temperature + "°C");
-        isiParameterCuaca("live-wind",
-            cuaca.wind_speed_10m == null ? "—" : cuaca.wind_speed_10m + " km/jam");
-        isiParameterCuaca("live-wind-direction",
-            cuaca.wind_direction_10m == null ? "—" : cuaca.wind_direction_10m + "°");
-        isiParameterCuaca("live-pressure",
-            cuaca.surface_pressure == null ? "—" : cuaca.surface_pressure + " hPa");
+        tampilkan("live-apparent", cuaca.apparent_temperature, "°C");
+        tampilkan("live-wind", cuaca.wind_speed_10m, " km/jam");
+        tampilkan("live-wind-direction", cuaca.wind_direction_10m, "°");
+        tampilkan("live-pressure", cuaca.surface_pressure, " hPa");
 
         isiParameterCuaca("live-condition", deskripsiCuaca(cuaca.weather_code));
         perbaruiDuniaCuaca(cuaca.weather_code);
 
-        if (index >= 0) {
-            isiParameterCuaca("live-sunrise",
-                daily.sunrise?.[index]?.slice(11, 16) + " WIB" || "—");
-            isiParameterCuaca("live-sunset",
-                daily.sunset?.[index]?.slice(11, 16) + " WIB" || "—");
-        }
-
-        if (labelKelembapan) labelKelembapan.textContent = "Kelembapan";
         if (status) status.textContent = "Menampilkan cuaca terkini";
-        isiParameterCuaca("live-weather-time",
-            "Pembaruan: " + cuaca.time.replace("T", " ") + " WIB | Sumber: " + data.source);
+        isiParameterCuaca(
+            "live-weather-time",
+            "Pembaruan: " + cuaca.time.replace("T", " ") +
+            " WIB | Sumber: " + data.source
+        );
         return;
     }
 
     if (index < 0) {
-        if (status) status.textContent = "Ramalan untuk tanggal ini tidak tersedia";
-        isiParameterCuaca("live-temperature", "—");
-        isiParameterCuaca("live-humidity", "—");
-        isiParameterCuaca("live-rain", "—");
-        if (labelKelembapan) labelKelembapan.textContent = "Peluang hujan";
-        ["live-uv", "live-apparent", "live-wind", "live-wind-direction",
-         "live-pressure", "live-sunrise", "live-sunset"].forEach(id =>
+        if (status) status.textContent =
+            "Data cuaca untuk tanggal ini tidak tersedia";
+
+        ["live-temperature", "live-humidity", "live-rain",
+         "live-uv", "live-apparent", "live-wind",
+         "live-wind-direction", "live-pressure",
+         "live-sunrise", "live-sunset"].forEach(id =>
             isiParameterCuaca(id, "—")
         );
+
+        if (labelKelembapan) labelKelembapan.textContent = "Kelembapan";
         isiParameterCuaca("live-condition", "Data tidak tersedia");
         isiParameterCuaca("live-weather-time", "");
         return;
@@ -196,32 +211,85 @@ function tampilkanCuacaTanggal(dateString) {
     const kode = daily.weather_code?.[index];
     const maks = daily.temperature_2m_max?.[index];
     const min = daily.temperature_2m_min?.[index];
-    const peluang = daily.precipitation_probability_max?.[index];
     const hujan = daily.precipitation_sum?.[index];
 
-    isiParameterCuaca("live-temperature",
-        min == null || maks == null ? "—" : min + "°C – " + maks + "°C");
-    isiParameterCuaca("live-humidity", peluang == null ? "—" : peluang + "%");
+    isiParameterCuaca(
+        "live-temperature",
+        min == null || maks == null ? "—" : min + "°C – " + maks + "°C"
+    );
     isiParameterCuaca("live-rain", hujan == null ? "—" : hujan + " mm");
 
-    if (labelKelembapan) labelKelembapan.textContent = "Peluang hujan";
+    if (labelKelembapan) labelKelembapan.textContent = "Kelembapan rata-rata";
 
-    ["live-uv", "live-apparent", "live-wind",
-     "live-wind-direction", "live-pressure"].forEach(id =>
-        isiParameterCuaca(id, "—")
+    const waktu = hourly.time || [];
+    const indeksJam = waktu
+        .map((jam, i) => jam.slice(0, 10) === dateString ? i : -1)
+        .filter(i => i >= 0);
+
+    function rataRata(nama) {
+        const nilai = indeksJam
+            .map(i => hourly[nama]?.[i])
+            .filter(v => v != null && Number.isFinite(Number(v)))
+            .map(Number);
+
+        return nilai.length
+            ? nilai.reduce((a, b) => a + b, 0) / nilai.length
+            : null;
+    }
+
+    function maksimum(nama) {
+        const nilai = indeksJam
+            .map(i => hourly[nama]?.[i])
+            .filter(v => v != null && Number.isFinite(Number(v)))
+            .map(Number);
+
+        return nilai.length ? Math.max(...nilai) : null;
+    }
+
+    function rataArahAngin() {
+        const sudut = indeksJam
+            .map(i => hourly.wind_direction_10m?.[i])
+            .filter(v => v != null && Number.isFinite(Number(v)))
+            .map(v => Number(v) * Math.PI / 180);
+
+        if (!sudut.length) return null;
+
+        const x = sudut.reduce((sum, v) => sum + Math.cos(v), 0);
+        const y = sudut.reduce((sum, v) => sum + Math.sin(v), 0);
+
+        return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+    }
+
+    isiParameterCuaca(
+        "live-humidity",
+        rataRata("relative_humidity_2m") == null
+            ? "—"
+            : Math.round(rataRata("relative_humidity_2m")) + "%"
     );
 
-    const sunrise = daily.sunrise?.[index];
-    const sunset = daily.sunset?.[index];
+    isiParameterCuaca(
+        "live-uv",
+        maksimum("uv_index") == null
+            ? "—"
+            : maksimum("uv_index").toFixed(1)
+    );
 
-    isiParameterCuaca("live-sunrise", sunrise ? sunrise.slice(11, 16) + " WIB" : "—");
-    isiParameterCuaca("live-sunset", sunset ? sunset.slice(11, 16) + " WIB" : "—");
+    tampilkan("live-apparent", rataRata("apparent_temperature"), "°C");
+    tampilkan("live-wind", rataRata("wind_speed_10m"), " km/jam");
+    tampilkan("live-wind-direction", rataArahAngin(), "°");
+    tampilkan("live-pressure", rataRata("surface_pressure"), " hPa");
 
     isiParameterCuaca("live-condition", deskripsiCuaca(kode));
     perbaruiDuniaCuaca(kode);
 
-    if (status) status.textContent = "Menampilkan ramalan cuaca " + formatTanggal(dateString);
-    isiParameterCuaca("live-weather-time", "Sumber: " + data.source + " | Ramalan harian");
+    if (status) {
+        status.textContent = "Menampilkan cuaca " + formatTanggal(dateString);
+    }
+
+    isiParameterCuaca(
+        "live-weather-time",
+        "Sumber: " + data.source + " | Data per jam"
+    );
 }
 
 async function ambilCuacaLive() {

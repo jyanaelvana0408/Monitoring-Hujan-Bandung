@@ -59,7 +59,15 @@ PARAMS = {
     "daily": (
         "temperature_2m_max,temperature_2m_min,"
         "precipitation_sum,precipitation_probability_max,"
-        "weather_code,sunrise,sunset"
+        "weather_code,sunrise,sunset,"
+        "uv_index_max,apparent_temperature_max,"
+        "apparent_temperature_min,wind_speed_10m_max,"
+        "wind_direction_10m_dominant"
+    ),
+    "hourly": (
+        "relative_humidity_2m,apparent_temperature,"
+        "uv_index,wind_speed_10m,wind_direction_10m,"
+        "surface_pressure"
     )
 }
 
@@ -299,7 +307,21 @@ class Handler(BaseHTTPRequestHandler):
                         "precipitation_sum": data["daily"]["precipitation_sum"],
                         "precipitation_probability_max": data["daily"]["precipitation_probability_max"],
                         "sunrise": data["daily"]["sunrise"],
-                        "sunset": data["daily"]["sunset"]
+                        "sunset": data["daily"]["sunset"],
+                        "uv_index_max": data["daily"]["uv_index_max"],
+                        "apparent_temperature_max": data["daily"]["apparent_temperature_max"],
+                        "apparent_temperature_min": data["daily"]["apparent_temperature_min"],
+                        "wind_speed_10m_max": data["daily"]["wind_speed_10m_max"],
+                        "wind_direction_10m_dominant": data["daily"]["wind_direction_10m_dominant"]
+                    },
+                    "hourly": {
+                        "time": data["hourly"]["time"],
+                        "relative_humidity_2m": data["hourly"]["relative_humidity_2m"],
+                        "apparent_temperature": data["hourly"]["apparent_temperature"],
+                        "uv_index": data["hourly"]["uv_index"],
+                        "wind_speed_10m": data["hourly"]["wind_speed_10m"],
+                        "wind_direction_10m": data["hourly"]["wind_direction_10m"],
+                        "surface_pressure": data["hourly"]["surface_pressure"]
                     },
                     "timezone": data.get("timezone", "Asia/Jakarta")
                 }).encode("utf-8")
