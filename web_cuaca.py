@@ -383,13 +383,21 @@ class Handler(BaseHTTPRequestHandler):
                 party_rooms[kode] = {
                     "updated_at": sekarang,
                     "participants": {
-                        token: {"name": nama, "role": "host", "last_seen": sekarang}
+                        token: {
+                        "player_id": secrets.token_hex(4),
+                        "name": nama,
+                        "role": "host",
+                        "last_seen": sekarang,
+                        "character": 0,
+                        "position": None
+                    }
                     }
                 }
                 kirim(201, {
                     "success": True,
                     "code": kode,
                     "token": token,
+                    "player_id": party_rooms[kode]["participants"][token]["player_id"],
                     "name": nama,
                     "players": 1,
                     "max_players": PARTY_MAX_PLAYERS
@@ -417,10 +425,46 @@ class Handler(BaseHTTPRequestHandler):
                     "players": len(ruang["participants"]),
                     "max_players": PARTY_MAX_PLAYERS,
                     "participants": [
-                        {"name": peserta["name"], "role": peserta["role"]}
+                        {
+                            "id": peserta["player_id"],
+                            "name": peserta["name"],
+                            "role": peserta["role"],
+                            "character": peserta.get("character", 0),
+                            "position": peserta.get("position")
+                        }
                         for peserta in ruang["participants"].values()
                     ]
                 })
+                return
+
+            if aksi == "update_position":
+                if token not in ruang["participants"]:
+                    kirim(403, {"error": "Token peserta tidak valid."})
+                    return
+
+                try:
+                    lat = float(data.get("lat"))
+                    lng = float(data.get("lng"))
+                    character = int(data.get("character", 0))
+                except (ValueError, TypeError):
+                    kirim(400, {"error": "Posisi atau karakter tidak valid."})
+                    return
+
+                if not (-90 <= lat <= 90 and -180 <= lng <= 180):
+                    kirim(400, {"error": "Koordinat tidak valid."})
+                    return
+
+                if character not in range(4):
+                    kirim(400, {"error": "Pilihan karakter tidak valid."})
+                    return
+
+                peserta = ruang["participants"][token]
+                peserta["position"] = {"lat": lat, "lng": lng}
+                peserta["character"] = character
+                peserta["last_seen"] = sekarang
+                ruang["updated_at"] = sekarang
+
+                kirim(200, {"success": True})
                 return
 
             if aksi == "join":
@@ -430,15 +474,19 @@ class Handler(BaseHTTPRequestHandler):
 
                 token = secrets.token_urlsafe(18)
                 ruang["participants"][token] = {
+                    "player_id": secrets.token_hex(4),
                     "name": nama,
                     "role": "player",
-                    "last_seen": sekarang
+                    "last_seen": sekarang,
+                    "character": 0,
+                    "position": None
                 }
                 ruang["updated_at"] = sekarang
                 kirim(200, {
                     "success": True,
                     "code": kode,
                     "token": token,
+                    "player_id": ruang["participants"][token]["player_id"],
                     "name": nama,
                     "players": len(ruang["participants"]),
                     "max_players": PARTY_MAX_PLAYERS

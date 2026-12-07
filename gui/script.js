@@ -506,6 +506,13 @@ window.initRainMap = function () {
         icon: buatIkonKarakter(selectedCharacter)
     }).addTo(window.rainMap);
 
+    // Posisi Party Room hanya dibagikan melalui ketukan manual.
+    window.rainMap.on("click", event => {
+        if (typeof window.pilihPosisiParty === "function") {
+            window.pilihPosisiParty(event.latlng);
+        }
+    });
+
     const status = document.getElementById("location-status");
     const gpsIndicator = document.getElementById("gps-indicator");
     const locationBtn = document.getElementById("location-btn");
@@ -975,10 +982,70 @@ tampilkanKegiatan();
         }
     }
 
+    const partyMarkers = new Map();
+
+    function clearPartyMarkers() {
+        if (window.rainMap) {
+            partyMarkers.forEach(marker => window.rainMap.removeLayer(marker));
+        }
+        partyMarkers.clear();
+    }
+
+    function renderPartyMarkers(participants) {
+        if (!window.rainMap || typeof L === "undefined") return;
+
+        const markersAktif = new Set();
+
+        (participants || []).forEach(person => {
+            if (!person || !person.id || !partySession) return;
+            if (person.id === partySession.playerId || !person.position) return;
+
+            const lat = Number(person.position.lat);
+            const lng = Number(person.position.lng);
+            const character = Number(person.character);
+
+            if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+            if (lat < -90 || lat > 90 || lng < -180 || lng > 180) return;
+
+            const nomorKarakter =
+                Number.isInteger(character) && character >= 0 && character < 4
+                    ? character : 0;
+
+            markersAktif.add(person.id);
+
+            const popup = document.createElement("div");
+            popup.textContent = (person.name || "Petualang") +
+                (person.role === "host" ? " · Host" : "");
+
+            let marker = partyMarkers.get(person.id);
+
+            if (!marker) {
+                marker = L.marker([lat, lng], {
+                    icon: buatIkonKarakter(nomorKarakter)
+                }).addTo(window.rainMap);
+                marker.bindPopup(popup);
+                partyMarkers.set(person.id, marker);
+            } else {
+                marker.setLatLng([lat, lng]);
+                marker.setIcon(buatIkonKarakter(nomorKarakter));
+                marker.setPopupContent(popup);
+            }
+        });
+
+        partyMarkers.forEach((marker, id) => {
+            if (!markersAktif.has(id)) {
+                window.rainMap.removeLayer(marker);
+                partyMarkers.delete(id);
+            }
+        });
+    }
+
     function showPartyInfo(data) {
         const names = (data.participants || [])
             .map(person => person.name)
             .join(", ");
+
+        renderPartyMarkers(data.participants || []);
 
         setStatus(
             "Ruang " + data.code +
@@ -986,6 +1053,31 @@ tampilkanKegiatan();
             " pemain · " + names
         );
     }
+
+    window.pilihPosisiParty = async function (latlng) {
+        if (!partySession || partyBusy || !latlng) return;
+
+        const sesiSaatIni = partySession;
+        setStatus("Mengirim posisi pilihan ke teman-teman...");
+
+        try {
+            await partyRequest("update_position", {
+                code: sesiSaatIni.code,
+                token: sesiSaatIni.token,
+                lat: latlng.lat,
+                lng: latlng.lng,
+                character: selectedCharacter
+            });
+
+            if (partySession === sesiSaatIni) {
+                setStatus("Posisi berhasil dibagikan ke Party Room.");
+            }
+        } catch (error) {
+            if (partySession === sesiSaatIni) {
+                setStatus("Gagal membagikan posisi: " + error.message);
+            }
+        }
+    };
 
     async function refreshPartyStatus() {
         if (!partySession || partyBusy || partyStatusBusy) return;
@@ -1011,6 +1103,7 @@ tampilkanKegiatan();
             if (sesiTidakValid) {
                 stopPartyPolling();
                 partySession = null;
+                clearPartyMarkers();
                 updateButtons();
                 setStatus("Sesi ruang sudah berakhir: " + error.message);
             } else {
@@ -1048,14 +1141,17 @@ tampilkanKegiatan();
                 !data ||
                 !/^[A-Z0-9]{6}$/.test(data.code || "") ||
                 typeof data.token !== "string" ||
-                !data.token.trim()
+                !data.token.trim() ||
+                typeof data.player_id !== "string" ||
+                !data.player_id.trim()
             ) {
                 throw new Error("Respons pembuatan ruang dari server tidak lengkap.");
             }
 
             partySession = {
                 code: data.code,
-                token: data.token
+                token: data.token,
+                playerId: data.player_id
             };
             codeInput.value = data.code;
             showPartyInfo({
@@ -1104,9 +1200,13 @@ tampilkanKegiatan();
 
         try {
             const data = await partyRequest("join", { code });
+            if (!data || typeof data.player_id !== "string" || !data.player_id.trim()) {
+                throw new Error("ID peserta dari server tidak tersedia.");
+            }
             partySession = {
                 code: data.code,
-                token: data.token
+                token: data.token,
+                playerId: data.player_id
             };
             showPartyInfo({
                 code: data.code,
@@ -1141,6 +1241,7 @@ tampilkanKegiatan();
         } finally {
             stopPartyPolling();
             partySession = null;
+            clearPartyMarkers();
             partyBusy = false;
             updateButtons();
         }
