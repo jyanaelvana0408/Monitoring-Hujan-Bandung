@@ -799,6 +799,14 @@ main {
     font-size: 21px;
 }
 
+.calendar-day .calendar-weather-icon {
+    display: block;
+    min-height: 15px;
+    color: var(--navy);
+    font-size: 13px;
+    line-height: 15px;
+}
+
 .calendar-day.today {
     border: 3px solid #477da0;
     background: #cce6ed;
@@ -2095,4 +2103,27 @@ main {
     #loading-character {
         animation: none;
     }
+}
+
+/* PARTY ROOM - TOMBOL KELUAR */
+.collab-leave-btn {
+    display: block;
+    width: 100%;
+    margin-top: 10px;
+    padding: 10px;
+    color: #fff6d9;
+    background: #a94f50;
+    border: 2px solid #78383e;
+    font-family: 'Pixelify Sans', sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.collab-leave-btn:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.collab-leave-btn[hidden] {
+    display: none;
 }

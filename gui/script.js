@@ -11,6 +11,10 @@ const saveBtn = document.getElementById("save-btn");
 const activityList = document.getElementById("activity-list");
 
 let lastPrediction = null;
+let calendarForecast = [];
+let calendarForecastLoading = false;
+let calendarForecastLoaded = false;
+
 // CUACA TERKINI OPEN-METEO
 function deskripsiCuaca(code) {
     const kondisi = {
@@ -50,9 +54,9 @@ function buatIkonKarakter(index) {
 
     return L.icon({
         iconUrl: `map-${gambar}`,
-        iconSize: [64, 80],
-        iconAnchor: [32, 72],
-        popupAnchor: [0, -70],
+        iconSize: [48, 60],
+        iconAnchor: [24, 54],
+        popupAnchor: [0, -52],
         className: "rainplan-map-character"
     });
 }
@@ -141,7 +145,27 @@ async function ambilCuacaLive() {
             cuaca.relative_humidity_2m + "%";
 
         document.getElementById("live-rain").textContent =
-            cuaca.precipitation + " mm";
+            (cuaca.precipitation ?? "—") + " mm";
+
+        const isiParameter = (id, nilai) => {
+            const elemen = document.getElementById(id);
+            if (elemen) elemen.textContent = nilai;
+        };
+
+        const angka = (nilai, satuan = "") =>
+            nilai == null ? "—" : nilai + satuan;
+
+        isiParameter("live-uv", angka(cuaca.uv_index));
+        isiParameter("live-apparent", angka(cuaca.apparent_temperature, "°C"));
+        isiParameter("live-wind", angka(cuaca.wind_speed_10m, " km/jam"));
+        isiParameter("live-wind-direction", angka(cuaca.wind_direction_10m, "°"));
+        isiParameter("live-pressure", angka(cuaca.surface_pressure, " hPa"));
+
+        const sunset = data.daily?.sunset?.[0];
+        isiParameter(
+            "live-sunset",
+            sunset ? sunset.slice(11, 16) + " WIB" : "—"
+        );
 
         document.getElementById("live-condition").textContent =
             deskripsiCuaca(cuaca.weather_code);
@@ -516,8 +540,46 @@ function formatTanggal(dateString) {
     );
 }
 
+function ikonCuacaKalender(dateString) {
+    const ramalan = calendarForecast.find(item => item.date === dateString);
+    if (!ramalan) return "";
+
+    const rain = Number(ramalan.rain_mm);
+    if (!Number.isFinite(rain)) return "";
+
+    if (rain < 1) return "☀";
+    if (rain < 5) return "🌦";
+    if (rain < 10) return "🌧";
+    return "⛈";
+}
+
+function muatRamalanKalender() {
+    if (calendarForecastLoading || calendarForecastLoaded) return;
+
+    calendarForecastLoading = true;
+
+    fetch("ramalan-kalender.json")
+        .then(response => {
+            if (!response.ok) throw new Error("HTTP " + response.status);
+            return response.json();
+        })
+        .then(data => {
+            calendarForecast = Array.isArray(data.forecast) ? data.forecast : [];
+        })
+        .catch(error => console.error("Ramalan kalender:", error))
+        .finally(() => {
+            calendarForecastLoading = false;
+            calendarForecastLoaded = true;
+            renderCalendar();
+        });
+}
+
 function renderCalendar() {
     if (!calendarGrid || !calendarMonth) return;
+
+    if (!calendarForecastLoaded && !calendarForecastLoading) {
+        muatRamalanKalender();
+    }
 
     const today = new Date();
     const sunday = new Date(
@@ -560,6 +622,7 @@ function renderCalendar() {
         button.innerHTML = `
             <span>${namaHari[i]}</span>
             <strong>${date.getDate()}</strong>
+            <small class="calendar-weather-icon">${ikonCuacaKalender(dateString)}</small>
         `;
 
         if (dateString === tanggalLokal(today)) {
@@ -618,7 +681,14 @@ function tampilkanKegiatan() {
 
         removeBtn.addEventListener("click", () => {
             const updated = ambilKegiatan();
-            const index = updated.indexOf(activity);
+
+            const index = updated.findIndex(saved =>
+                saved.name === activity.name &&
+                saved.date === activity.date &&
+                saved.start === activity.start &&
+                saved.end === activity.end &&
+                saved.location === activity.location
+            );
 
             if (index !== -1) {
                 updated.splice(index, 1);
@@ -702,3 +772,248 @@ tampilkanKegiatan();
 
 
 
+
+
+// PARTY ROOM - INTEGRASI SERVER
+(() => {
+    const PARTY_API_URL =
+        "https://monitoring-hujan-bandung.de.deplexo.com/api/party/action";
+
+    const createBtn = document.getElementById("create-room-btn");
+    const joinBtn = document.getElementById("join-room-btn");
+    const codeInput = document.getElementById("room-code-input");
+    const status = document.getElementById("collab-status");
+
+    if (!createBtn || !joinBtn || !codeInput || !status) return;
+
+    let partySession = null;
+    let partyPollTimer = null;
+    let partyBusy = false;
+    let partyStatusBusy = false;
+
+    const leaveBtn = document.createElement("button");
+    leaveBtn.type = "button";
+    leaveBtn.id = "leave-room-btn";
+    leaveBtn.className = "collab-leave-btn";
+    leaveBtn.textContent = "Keluar Ruang";
+    leaveBtn.hidden = true;
+    status.insertAdjacentElement("afterend", leaveBtn);
+
+    function setStatus(message) {
+        status.textContent = message;
+    }
+
+    function updateButtons() {
+        createBtn.disabled = partyBusy || Boolean(partySession);
+        joinBtn.disabled = partyBusy || Boolean(partySession);
+        leaveBtn.disabled = partyBusy || !partySession;
+        leaveBtn.hidden = !partySession;
+    }
+
+    async function partyRequest(action, extra = {}) {
+        const response = await fetch(PARTY_API_URL, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                action,
+                name: "Petualang",
+                ...extra
+            })
+        });
+
+        let result;
+        try {
+            result = await response.json();
+        } catch (_) {
+            throw new Error("Server mengirim respons yang tidak dikenali.");
+        }
+
+        if (!response.ok) {
+            const error = new Error(
+                result.error || "Permintaan ke server gagal."
+            );
+            error.status = response.status;
+            throw error;
+        }
+
+        return result;
+    }
+
+    function stopPartyPolling() {
+        if (partyPollTimer) {
+            clearInterval(partyPollTimer);
+            partyPollTimer = null;
+        }
+    }
+
+    function showPartyInfo(data) {
+        const names = (data.participants || [])
+            .map(person => person.name)
+            .join(", ");
+
+        setStatus(
+            "Ruang " + data.code +
+            " · " + data.players + "/" + data.max_players +
+            " pemain · " + names
+        );
+    }
+
+    async function refreshPartyStatus() {
+        if (!partySession || partyBusy || partyStatusBusy) return;
+
+        const sesiSaatIni = partySession;
+        partyStatusBusy = true;
+
+        try {
+            const data = await partyRequest("status", {
+                code: sesiSaatIni.code,
+                token: sesiSaatIni.token
+            });
+
+            if (partySession !== sesiSaatIni || partyBusy) return;
+
+            showPartyInfo(data);
+        } catch (error) {
+            if (partySession !== sesiSaatIni || partyBusy) return;
+
+            const sesiTidakValid =
+                error.status === 403 || error.status === 404;
+
+            if (sesiTidakValid) {
+                stopPartyPolling();
+                partySession = null;
+                updateButtons();
+                setStatus("Sesi ruang sudah berakhir: " + error.message);
+            } else {
+                setStatus("Koneksi terganggu. Mencoba kembali...");
+            }
+        } finally {
+            partyStatusBusy = false;
+        }
+    }
+
+    function startPartyPolling() {
+        stopPartyPolling();
+        refreshPartyStatus();
+        partyPollTimer = setInterval(refreshPartyStatus, 20000);
+    }
+
+    createBtn.addEventListener("click", async () => {
+        if (partyBusy || partySession) return;
+
+        partyBusy = true;
+        updateButtons();
+        setStatus("Sedang membuat ruang...");
+
+        try {
+            const data = await partyRequest("create");
+
+            if (
+                !data ||
+                !/^[A-Z0-9]{6}$/.test(data.code || "") ||
+                typeof data.token !== "string" ||
+                !data.token.trim()
+            ) {
+                throw new Error("Respons pembuatan ruang dari server tidak lengkap.");
+            }
+
+            partySession = {
+                code: data.code,
+                token: data.token
+            };
+            codeInput.value = data.code;
+            showPartyInfo({
+                code: data.code,
+                players: data.players,
+                max_players: data.max_players,
+                participants: [{ name: data.name }]
+            });
+
+            try {
+                await navigator.clipboard.writeText(data.code);
+                setStatus("Kode " + data.code + " berhasil disalin · 1/4 pemain");
+            } catch (_) {
+                setStatus("Ruang dibuat! Kode: " + data.code + " · 1/4 pemain");
+            }
+
+            startPartyPolling();
+        } catch (error) {
+            setStatus("Gagal membuat ruang: " + error.message);
+        } finally {
+            partyBusy = false;
+            updateButtons();
+        }
+    });
+
+    joinBtn.addEventListener("click", async () => {
+        if (partyBusy || partySession) return;
+
+        const code = codeInput.value.trim().toUpperCase();
+
+        if (!/^[A-Z0-9]{6}$/.test(code)) {
+            setStatus("Masukkan kode ruang yang terdiri dari 6 karakter.");
+            return;
+        }
+
+        partyBusy = true;
+        updateButtons();
+        setStatus("Sedang bergabung ke ruang...");
+
+        try {
+            const data = await partyRequest("join", { code });
+            partySession = {
+                code: data.code,
+                token: data.token
+            };
+            showPartyInfo({
+                code: data.code,
+                players: data.players,
+                max_players: data.max_players,
+                participants: [{ name: data.name }]
+            });
+            startPartyPolling();
+        } catch (error) {
+            setStatus("Gagal bergabung: " + error.message);
+        } finally {
+            partyBusy = false;
+            updateButtons();
+        }
+    });
+
+    leaveBtn.addEventListener("click", async () => {
+        if (!partySession || partyBusy) return;
+
+        partyBusy = true;
+        updateButtons();
+        setStatus("Sedang keluar dari ruang...");
+
+        try {
+            await partyRequest("leave", {
+                code: partySession.code,
+                token: partySession.token
+            });
+            setStatus("Kamu sudah keluar dari ruang.");
+        } catch (error) {
+            setStatus("Gagal keluar: " + error.message);
+        } finally {
+            stopPartyPolling();
+            partySession = null;
+            partyBusy = false;
+            updateButtons();
+        }
+    });
+
+    codeInput.addEventListener("input", () => {
+        codeInput.value = codeInput.value
+            .toUpperCase()
+            .replace(/[^A-Z0-9]/g, "")
+            .slice(0, 6);
+    });
+
+    createBtn.disabled = false;
+    joinBtn.disabled = false;
+    updateButtons();
+    setStatus("Siap membuat atau bergabung ke ruang.");
+})();

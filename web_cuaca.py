@@ -10,6 +10,38 @@ import os
 import math
 import mimetypes
 from datetime import datetime, timedelta
+import secrets
+import string
+
+
+
+# PARTY ROOM - PENYIMPANAN SEMENTARA
+party_rooms = {}
+PARTY_MAX_PLAYERS = 4
+PARTY_ROOM_TTL = 60 * 60
+
+def bersihkan_party_rooms():
+    sekarang = datetime.now().timestamp()
+    for kode, ruang in list(party_rooms.items()):
+        peserta_lama = [
+            token for token, peserta in ruang["participants"].items()
+            if sekarang - peserta.get("last_seen", ruang["updated_at"]) > 90
+        ]
+        for token in peserta_lama:
+            del ruang["participants"][token]
+
+        if (
+            not ruang["participants"]
+            or sekarang - ruang["updated_at"] > PARTY_ROOM_TTL
+        ):
+            del party_rooms[kode]
+
+def buat_kode_party():
+    karakter = string.ascii_uppercase + "23456789"
+    while True:
+        kode = "".join(secrets.choice(karakter) for _ in range(6))
+        if kode not in party_rooms:
+            return kode
 
 URL = "https://api.open-meteo.com/v1/forecast"
 
@@ -21,12 +53,13 @@ PARAMS = {
     "forecast_days": 3,
     "current": (
         "temperature_2m,relative_humidity_2m,"
-        "precipitation,rain,weather_code"
+        "apparent_temperature,precipitation,rain,weather_code,"
+        "uv_index,wind_speed_10m,wind_direction_10m,surface_pressure"
     ),
     "daily": (
         "temperature_2m_max,temperature_2m_min,"
         "precipitation_sum,precipitation_probability_max,"
-        "weather_code"
+        "weather_code,sunset"
     )
 }
 
@@ -304,6 +337,131 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(isi)))
         self.end_headers()
         self.wfile.write(isi)
+
+    def do_POST(self):
+        def kirim(status, data):
+            hasil = json.dumps(data).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(hasil)))
+            self.end_headers()
+            self.wfile.write(hasil)
+
+        if urlparse(self.path).path != "/api/party/action":
+            self.send_error(404)
+            return
+
+        try:
+            panjang = int(self.headers.get("Content-Length", "0"))
+            if panjang < 1 or panjang > 4096:
+                kirim(400, {"error": "Ukuran permintaan tidak valid."})
+                return
+
+            data = json.loads(self.rfile.read(panjang).decode("utf-8"))
+            aksi = data.get("action")
+            nama = str(data.get("name", "Petualang")).strip()[:24] or "Petualang"
+            sekarang = datetime.now().timestamp()
+
+            bersihkan_party_rooms()
+
+            if aksi == "create":
+                if len(party_rooms) >= 20:
+                    kirim(503, {"error": "Ruang sedang penuh. Coba lagi nanti."})
+                    return
+                kode = buat_kode_party()
+                token = secrets.token_urlsafe(18)
+                party_rooms[kode] = {
+                    "updated_at": sekarang,
+                    "participants": {
+                        token: {"name": nama, "role": "host", "last_seen": sekarang}
+                    }
+                }
+                kirim(201, {
+                    "success": True,
+                    "code": kode,
+                    "token": token,
+                    "name": nama,
+                    "players": 1,
+                    "max_players": PARTY_MAX_PLAYERS
+                })
+                return
+
+            kode = str(data.get("code", "")).strip().upper()
+            token = str(data.get("token", "")).strip()
+            ruang = party_rooms.get(kode)
+
+            if not ruang:
+                kirim(404, {"error": "Ruang tidak ditemukan atau sudah kedaluwarsa."})
+                return
+
+            if aksi == "status":
+                if token not in ruang["participants"]:
+                    kirim(403, {"error": "Token peserta tidak valid."})
+                    return
+
+                ruang["participants"][token]["last_seen"] = sekarang
+                ruang["updated_at"] = sekarang
+                kirim(200, {
+                    "success": True,
+                    "code": kode,
+                    "players": len(ruang["participants"]),
+                    "max_players": PARTY_MAX_PLAYERS,
+                    "participants": [
+                        {"name": peserta["name"], "role": peserta["role"]}
+                        for peserta in ruang["participants"].values()
+                    ]
+                })
+                return
+
+            if aksi == "join":
+                if len(ruang["participants"]) >= PARTY_MAX_PLAYERS:
+                    kirim(409, {"error": "Ruang sudah penuh."})
+                    return
+
+                token = secrets.token_urlsafe(18)
+                ruang["participants"][token] = {
+                    "name": nama,
+                    "role": "player",
+                    "last_seen": sekarang
+                }
+                ruang["updated_at"] = sekarang
+                kirim(200, {
+                    "success": True,
+                    "code": kode,
+                    "token": token,
+                    "name": nama,
+                    "players": len(ruang["participants"]),
+                    "max_players": PARTY_MAX_PLAYERS
+                })
+                return
+
+            if aksi == "leave":
+                if token not in ruang["participants"]:
+                    kirim(403, {"error": "Token peserta tidak valid."})
+                    return
+
+                peserta_keluar = ruang["participants"].pop(token)
+
+                if ruang["participants"]:
+                    if peserta_keluar["role"] == "host":
+                        token_baru = next(iter(ruang["participants"]))
+                        ruang["participants"][token_baru]["role"] = "host"
+
+                    ruang["updated_at"] = sekarang
+                    jumlah = len(ruang["participants"])
+                else:
+                    del party_rooms[kode]
+                    jumlah = 0
+
+                kirim(200, {"success": True, "players": jumlah})
+                return
+
+            kirim(400, {"error": "Aksi tidak dikenal."})
+
+        except (ValueError, TypeError, json.JSONDecodeError):
+            kirim(400, {"error": "Format JSON tidak valid."})
+        except Exception:
+            kirim(500, {"error": "Terjadi kesalahan pada server."})
 
     def log_message(self, format, *args):
         print(args[0])
