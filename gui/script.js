@@ -161,13 +161,20 @@ async function ambilCuacaLive() {
         isiParameter("live-wind-direction", angka(cuaca.wind_direction_10m, "°"));
         isiParameter("live-pressure", angka(cuaca.surface_pressure, " hPa"));
 
-        const sunrise = data.daily?.sunrise?.[0];
+        const tanggalHariIni = cuaca.time.slice(0, 10);
+        const indeksHariIni = data.daily?.time?.indexOf(tanggalHariIni) ?? -1;
+
+        const sunrise = indeksHariIni >= 0
+            ? data.daily?.sunrise?.[indeksHariIni]
+            : null;
         isiParameter(
             "live-sunrise",
             sunrise ? sunrise.slice(11, 16) + " WIB" : "—"
         );
 
-        const sunset = data.daily?.sunset?.[0];
+        const sunset = indeksHariIni >= 0
+            ? data.daily?.sunset?.[indeksHariIni]
+            : null;
         isiParameter(
             "live-sunset",
             sunset ? sunset.slice(11, 16) + " WIB" : "—"
