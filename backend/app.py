@@ -1,13 +1,14 @@
 from flask import Flask, jsonify
 from flask_cors import CORS
 import joblib
+import numpy as np
 import pandas as pd
 from pathlib import Path
 
 app = Flask(__name__)
 CORS(app)
 
-MODEL_PATH = Path(__file__).resolve().parent.parent / "rainfall_model.joblib"
+MODEL_PATH = Path(__file__).resolve().parent / "rainfall_model_candidate.joblib"
 bundle = joblib.load(MODEL_PATH)
 
 models = bundle["models"]
@@ -17,27 +18,40 @@ base_date = pd.to_datetime(bundle["base_date"])
 
 @app.route("/health", methods=["GET"])
 def health():
-    return jsonify({"status": "ok", "base_date": base_date.strftime("%Y-%m-%d")})
+    return jsonify({
+        "status": "ok",
+        "base_date": base_date.strftime("%Y-%m-%d"),
+        "model": "RF + HGB"
+    })
 
 @app.route("/forecast", methods=["GET"])
 def forecast():
     rows = []
+    X = latest_features[feature_cols]
 
     for horizon in range(1, 8):
-        model = models[horizon]
-        prediction = float(model.predict(latest_features[feature_cols])[0])
-        prediction = max(0.0, prediction)
+        model_pair = models[horizon]
+
+        rf_log = float(model_pair["rf"].predict(X)[0])
+        hgb_log = float(model_pair["hgb"].predict(X)[0])
+
+        rf_mm = max(0.0, float(np.expm1(rf_log)))
+        hgb_mm = max(0.0, float(np.expm1(hgb_log)))
+        prediction = (rf_mm + hgb_mm) / 2.0
 
         target_date = base_date + pd.Timedelta(days=horizon)
+
         rows.append({
             "horizon": f"t+{horizon}",
             "date": target_date.strftime("%Y-%m-%d"),
+            "rf_mm": round(rf_mm, 2),
+            "hgb_mm": round(hgb_mm, 2),
             "rain_mm": round(prediction, 2)
         })
 
     return jsonify({
         "base_date": base_date.strftime("%Y-%m-%d"),
-        "model": "HistGradientBoosting",
+        "model": "RandomForest + HistGradientBoosting",
         "forecast": rows
     })
 

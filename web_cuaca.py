@@ -294,6 +294,10 @@ class Handler(BaseHTTPRequestHandler):
                     "daily": {
                         "time": data["daily"]["time"],
                         "weather_code": data["daily"]["weather_code"],
+                        "temperature_2m_max": data["daily"]["temperature_2m_max"],
+                        "temperature_2m_min": data["daily"]["temperature_2m_min"],
+                        "precipitation_sum": data["daily"]["precipitation_sum"],
+                        "precipitation_probability_max": data["daily"]["precipitation_probability_max"],
                         "sunrise": data["daily"]["sunrise"],
                         "sunset": data["daily"]["sunset"]
                     },

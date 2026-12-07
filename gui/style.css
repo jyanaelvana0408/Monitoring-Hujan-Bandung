@@ -2127,3 +2127,35 @@ main {
 .collab-leave-btn[hidden] {
     display: none;
 }
+
+/* PARTY ROOM - NAMA PEMAIN */
+.collab-name-field {
+    margin: 16px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.collab-name-field label {
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.collab-name-field input {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 11px 12px;
+    color: var(--ink);
+    background: var(--paper);
+    border: 2px solid #7898a8;
+    border-bottom: 4px solid #477da0;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+}
+
+.collab-name-field input:focus {
+    border-color: #78b9dc;
+}

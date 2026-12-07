@@ -14,6 +14,7 @@ let lastPrediction = null;
 let calendarForecast = [];
 let calendarForecastLoading = false;
 let calendarForecastLoaded = false;
+let weatherDataCache = null;
 
 // CUACA TERKINI OPEN-METEO
 function deskripsiCuaca(code) {
@@ -124,81 +125,158 @@ function perbaruiDuniaCuaca(code) {
 }
 
 
-async function ambilCuacaLive() {
+function isiParameterCuaca(id, nilai) {
+    const elemen = document.getElementById(id);
+    if (elemen) elemen.textContent = nilai;
+}
+
+function tampilkanCuacaTanggal(dateString) {
+    if (!weatherDataCache || !dateString) return;
+
+    const data = weatherDataCache;
+    const daily = data.daily || {};
+    const index = (daily.time || []).indexOf(dateString);
+    const today = data.current?.time?.slice(0, 10);
     const status = document.getElementById("live-weather-status");
-    status.textContent = "Fungsi cuaca live dijalankan...";
+    const labelKelembapan = document.querySelector(
+        "#live-humidity"
+    )?.parentElement?.querySelector("span");
 
-    try {
-        const response = await fetch(WEATHER_API_URL);
-
-        if (!response.ok) {
-            throw new Error("HTTP " + response.status);
-        }
-
-        const data = await response.json();
+    if (dateString === today) {
         const cuaca = data.current;
 
-        document.getElementById("live-temperature").textContent =
-            cuaca.temperature_2m + "°C";
+        isiParameterCuaca("live-temperature", cuaca.temperature_2m + "°C");
+        isiParameterCuaca("live-humidity", cuaca.relative_humidity_2m + "%");
+        isiParameterCuaca("live-rain", (cuaca.precipitation ?? "—") + " mm");
 
-        document.getElementById("live-humidity").textContent =
-            cuaca.relative_humidity_2m + "%";
+        if (labelKelembapan) labelKelembapan.textContent = "Kelembapan";
 
-        document.getElementById("live-rain").textContent =
-            (cuaca.precipitation ?? "—") + " mm";
+        isiParameterCuaca("live-uv", cuaca.uv_index ?? "—");
+        isiParameterCuaca("live-apparent",
+            cuaca.apparent_temperature == null ? "—" : cuaca.apparent_temperature + "°C");
+        isiParameterCuaca("live-wind",
+            cuaca.wind_speed_10m == null ? "—" : cuaca.wind_speed_10m + " km/jam");
+        isiParameterCuaca("live-wind-direction",
+            cuaca.wind_direction_10m == null ? "—" : cuaca.wind_direction_10m + "°");
+        isiParameterCuaca("live-pressure",
+            cuaca.surface_pressure == null ? "—" : cuaca.surface_pressure + " hPa");
 
-        const isiParameter = (id, nilai) => {
-            const elemen = document.getElementById(id);
-            if (elemen) elemen.textContent = nilai;
-        };
-
-        const angka = (nilai, satuan = "") =>
-            nilai == null ? "—" : nilai + satuan;
-
-        isiParameter("live-uv", angka(cuaca.uv_index));
-        isiParameter("live-apparent", angka(cuaca.apparent_temperature, "°C"));
-        isiParameter("live-wind", angka(cuaca.wind_speed_10m, " km/jam"));
-        isiParameter("live-wind-direction", angka(cuaca.wind_direction_10m, "°"));
-        isiParameter("live-pressure", angka(cuaca.surface_pressure, " hPa"));
-
-        const tanggalHariIni = cuaca.time.slice(0, 10);
-        const indeksHariIni = data.daily?.time?.indexOf(tanggalHariIni) ?? -1;
-
-        const sunrise = indeksHariIni >= 0
-            ? data.daily?.sunrise?.[indeksHariIni]
-            : null;
-        isiParameter(
-            "live-sunrise",
-            sunrise ? sunrise.slice(11, 16) + " WIB" : "—"
-        );
-
-        const sunset = indeksHariIni >= 0
-            ? data.daily?.sunset?.[indeksHariIni]
-            : null;
-        isiParameter(
-            "live-sunset",
-            sunset ? sunset.slice(11, 16) + " WIB" : "—"
-        );
-
-        document.getElementById("live-condition").textContent =
-            deskripsiCuaca(cuaca.weather_code);
-
+        isiParameterCuaca("live-condition", deskripsiCuaca(cuaca.weather_code));
         perbaruiDuniaCuaca(cuaca.weather_code);
 
-        status.textContent = "Data cuaca berhasil diperbarui";
+        if (index >= 0) {
+            isiParameterCuaca("live-sunrise",
+                daily.sunrise?.[index]?.slice(11, 16) + " WIB" || "—");
+            isiParameterCuaca("live-sunset",
+                daily.sunset?.[index]?.slice(11, 16) + " WIB" || "—");
+        }
 
-        document.getElementById("live-weather-time").textContent =
-            "Pembaruan: " + cuaca.time.replace("T", " ") +
-            " WIB | Sumber: " + data.source;
+        if (labelKelembapan) labelKelembapan.textContent = "Kelembapan";
+        if (status) status.textContent = "Menampilkan cuaca terkini";
+        isiParameterCuaca("live-weather-time",
+            "Pembaruan: " + cuaca.time.replace("T", " ") + " WIB | Sumber: " + data.source);
+        return;
+    }
+
+    if (index < 0) {
+        if (status) status.textContent = "Ramalan untuk tanggal ini tidak tersedia";
+        isiParameterCuaca("live-temperature", "—");
+        isiParameterCuaca("live-humidity", "—");
+        isiParameterCuaca("live-rain", "—");
+        if (labelKelembapan) labelKelembapan.textContent = "Peluang hujan";
+        ["live-uv", "live-apparent", "live-wind", "live-wind-direction",
+         "live-pressure", "live-sunrise", "live-sunset"].forEach(id =>
+            isiParameterCuaca(id, "—")
+        );
+        isiParameterCuaca("live-condition", "Data tidak tersedia");
+        isiParameterCuaca("live-weather-time", "");
+        return;
+    }
+
+    const kode = daily.weather_code?.[index];
+    const maks = daily.temperature_2m_max?.[index];
+    const min = daily.temperature_2m_min?.[index];
+    const peluang = daily.precipitation_probability_max?.[index];
+    const hujan = daily.precipitation_sum?.[index];
+
+    isiParameterCuaca("live-temperature",
+        min == null || maks == null ? "—" : min + "°C – " + maks + "°C");
+    isiParameterCuaca("live-humidity", peluang == null ? "—" : peluang + "%");
+    isiParameterCuaca("live-rain", hujan == null ? "—" : hujan + " mm");
+
+    if (labelKelembapan) labelKelembapan.textContent = "Peluang hujan";
+
+    ["live-uv", "live-apparent", "live-wind",
+     "live-wind-direction", "live-pressure"].forEach(id =>
+        isiParameterCuaca(id, "—")
+    );
+
+    const sunrise = daily.sunrise?.[index];
+    const sunset = daily.sunset?.[index];
+
+    isiParameterCuaca("live-sunrise", sunrise ? sunrise.slice(11, 16) + " WIB" : "—");
+    isiParameterCuaca("live-sunset", sunset ? sunset.slice(11, 16) + " WIB" : "—");
+
+    isiParameterCuaca("live-condition", deskripsiCuaca(kode));
+    perbaruiDuniaCuaca(kode);
+
+    if (status) status.textContent = "Menampilkan ramalan cuaca " + formatTanggal(dateString);
+    isiParameterCuaca("live-weather-time", "Sumber: " + data.source + " | Ramalan harian");
+}
+
+async function ambilCuacaLive() {
+    const status = document.getElementById("live-weather-status");
+    if (status) status.textContent = "Mengambil data cuaca...";
+
+    try {
+        if (location.hostname === "127.0.0.1" || location.hostname === "localhost") {
+            const dates = [
+                "2026-12-07", "2026-12-08", "2026-12-09",
+                "2026-12-10", "2026-12-11", "2026-12-12", "2026-12-13"
+            ];
+            weatherDataCache = {
+                source: "Data preview lokal",
+                current: {
+                    time: "2026-12-07T11:00",
+                    temperature_2m: 30,
+                    relative_humidity_2m: 55,
+                    precipitation: 0.28,
+                    apparent_temperature: 34,
+                    uv_index: 7.9,
+                    wind_speed_10m: 8.1,
+                    wind_direction_10m: 93,
+                    surface_pressure: 934.9,
+                    weather_code: 80
+                },
+                daily: {
+                    time: dates,
+                    weather_code: [80, 81, 95, 81, 53, 80, 80],
+                    temperature_2m_max: [29, 28, 27, 28, 29, 28, 29],
+                    temperature_2m_min: [22, 22, 21, 22, 22, 21, 22],
+                    precipitation_sum: [4.2, 8.1, 18.5, 7.3, 1.2, 5.0, 4.5],
+                    precipitation_probability_max: [60, 75, 90, 70, 35, 65, 55],
+                    sunrise: dates.map(d => d + "T05:25"),
+                    sunset: dates.map(d => d + "T17:50")
+                }
+            };
+        } else {
+            const response = await fetch(WEATHER_API_URL, { cache: "no-store" });
+            if (!response.ok) throw new Error("HTTP " + response.status);
+            weatherDataCache = await response.json();
+        }
+
+        const tanggal = selectedDate || weatherDataCache.current.time.slice(0, 10);
+        tampilkanCuacaTanggal(tanggal);
 
     } catch (error) {
         console.error("Cuaca live:", error);
-status.textContent = "Gagal memuat cuaca: " + error.message;
+        if (status) status.textContent = "Gagal memuat cuaca: " + error.message;
     }
 }
 
 ambilCuacaLive();
 setInterval(ambilCuacaLive, 15 * 60 * 1000);
+
 let selectedCharacter = 0;
 
 function kategoriHujan(rain) {
@@ -334,8 +412,8 @@ saveBtn?.addEventListener("click", () => {
     const end = endInput.value;
     const location = locationInput.value.trim();
 
-    if (!name || !date || !start || !end || !location) {
-        resultBox.textContent = "Lengkapi nama kegiatan, tanggal, waktu, dan lokasi sebelum menyimpan.";
+    if (!name || !date || !start || !end) {
+        resultBox.textContent = "Lengkapi nama kegiatan, tanggal, dan waktu sebelum menyimpan.";
         return;
     }
 
@@ -578,6 +656,22 @@ function ikonCuacaKalender(dateString) {
 function muatRamalanKalender() {
     if (calendarForecastLoading || calendarForecastLoaded) return;
 
+    // Data preview khusus localhost agar simbol langsung muncul
+    if (location.hostname === "127.0.0.1" || location.hostname === "localhost") {
+        calendarForecast = [
+            { date: "2026-12-06", weather_code: 51 },
+            { date: "2026-12-07", weather_code: 80 },
+            { date: "2026-12-08", weather_code: 81 },
+            { date: "2026-12-09", weather_code: 95 },
+            { date: "2026-12-10", weather_code: 81 },
+            { date: "2026-12-11", weather_code: 53 },
+            { date: "2026-12-12", weather_code: 80 }
+        ];
+        calendarForecastLoaded = true;
+        renderCalendar();
+        return;
+    }
+
     calendarForecastLoading = true;
 
     fetch(WEATHER_API_URL, { cache: "no-store" })
@@ -594,10 +688,6 @@ function muatRamalanKalender() {
                 date: date,
                 weather_code: codes[index]
             }));
-
-            if (!calendarForecast.length) {
-                throw new Error("Data ramalan harian kosong");
-            }
         })
         .catch(error => {
             console.error("Ramalan kalender:", error);
@@ -680,6 +770,7 @@ function renderCalendar() {
 
             renderCalendar();
             tampilkanKegiatan();
+            tampilkanCuacaTanggal(selectedDate);
         });
 
         calendarGrid.appendChild(button);
@@ -817,9 +908,10 @@ tampilkanKegiatan();
     const createBtn = document.getElementById("create-room-btn");
     const joinBtn = document.getElementById("join-room-btn");
     const codeInput = document.getElementById("room-code-input");
+    const playerNameInput = document.getElementById("party-player-name");
     const status = document.getElementById("collab-status");
 
-    if (!createBtn || !joinBtn || !codeInput || !status) return;
+    if (!createBtn || !joinBtn || !codeInput || !playerNameInput || !status) return;
 
     let partySession = null;
     let partyPollTimer = null;
@@ -853,7 +945,7 @@ tampilkanKegiatan();
             },
             body: JSON.stringify({
                 action,
-                name: "Petualang",
+                name: playerNameInput.value.trim(),
                 ...extra
             })
         });
@@ -938,6 +1030,13 @@ tampilkanKegiatan();
     createBtn.addEventListener("click", async () => {
         if (partyBusy || partySession) return;
 
+        const playerName = playerNameInput.value.trim();
+        if (!playerName) {
+            setStatus("Masukkan nama pemain terlebih dahulu.");
+            playerNameInput.focus();
+            return;
+        }
+
         partyBusy = true;
         updateButtons();
         setStatus("Sedang membuat ruang...");
@@ -984,6 +1083,13 @@ tampilkanKegiatan();
 
     joinBtn.addEventListener("click", async () => {
         if (partyBusy || partySession) return;
+
+        const playerName = playerNameInput.value.trim();
+        if (!playerName) {
+            setStatus("Masukkan nama pemain terlebih dahulu.");
+            playerNameInput.focus();
+            return;
+        }
 
         const code = codeInput.value.trim().toUpperCase();
 
