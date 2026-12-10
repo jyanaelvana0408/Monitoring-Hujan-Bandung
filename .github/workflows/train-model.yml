@@ -2,6 +2,15 @@ name: Train Rainfall Model
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "17 0 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: rainfall-model-training
+  cancel-in-progress: false
 
 jobs:
   train:
@@ -36,3 +45,15 @@ jobs:
             backend/rainfall_model_candidate.joblib
             backend/*.csv
           if-no-files-found: warn
+
+      - name: Commit and push updated model
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend/rainfall_model_candidate.joblib
+          if git diff --cached --quiet; then
+            echo "Model tidak berubah, tidak perlu commit."
+          else
+            git commit -m "Update daily rainfall prediction model"
+            git push
+          fi
