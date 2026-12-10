@@ -5,12 +5,10 @@ const startInput = document.getElementById("start-time");
 const endInput = document.getElementById("end-time");
 const nameInput = document.getElementById("activity-name");
 const locationInput = document.getElementById("activity-location");
-const predictBtn = document.getElementById("predict-btn");
 const resultBox = document.getElementById("prediction-result");
 const saveBtn = document.getElementById("save-btn");
 const activityList = document.getElementById("activity-list");
 
-let lastPrediction = null;
 let calendarForecast = [];
 let calendarForecastLoading = false;
 let calendarForecastLoaded = false;
@@ -354,25 +352,8 @@ function kategoriHujan(rain) {
     return "Hujan lebat";
 }
 
-// PREDIKSI MACHINE LEARNING HGB
-predictBtn?.addEventListener("click", async () => {
-    const date = dateInput.value;
-    const start = startInput.value;
-    const end = endInput.value;
-
-    if (!date || !start || !end) {
-        resultBox.textContent = "Lengkapi tanggal, waktu mulai, dan waktu selesai.";
-        return;
-    }
-
-    if (end <= start) {
-        resultBox.textContent = "Waktu selesai harus setelah waktu mulai.";
-        return;
-    }
-
-    predictBtn.disabled = true;
-    resultBox.textContent = "Mengambil prediksi dari server ML...";
-
+// AMBIL PREDIKSI OTOMATIS BERDASARKAN TANGGAL
+async function ambilPrediksiTanggal(date) {
     try {
         const response = await fetch(API_URL);
 
@@ -383,51 +364,22 @@ predictBtn?.addEventListener("click", async () => {
         const data = await response.json();
         const forecast = data.forecast?.find(item => item.date === date);
 
-        if (!forecast) {
-            const first = data.forecast?.[0]?.date;
-            const last = data.forecast?.[data.forecast.length - 1]?.date;
-
-            resultBox.textContent = first && last
-                ? `Tanggal belum tersedia. Prediksi server tersedia ${first} sampai ${last}.`
-                : "Data prediksi belum tersedia.";
-            lastPrediction = null;
-            return;
-        }
+        if (!forecast) return null;
 
         const rain = Number(forecast.rain_mm);
+        if (!Number.isFinite(rain)) return null;
 
-        if (!Number.isFinite(rain)) {
-            throw new Error("Nilai prediksi tidak valid.");
-        }
-
-        const category = kategoriHujan(rain);
-
-        lastPrediction = {
-            date,
+        return {
             rain,
-            category,
+            category: kategoriHujan(rain),
             model: data.model,
             base_date: data.base_date
         };
-
-        resultBox.textContent =
-            "PREDIKSI BERHASIL\n\n" +
-            `Tanggal kegiatan: ${date}\n` +
-            `Waktu kegiatan: ${start}–${end}\n` +
-            `Prediksi curah hujan harian: ${rain.toFixed(2)} mm\n` +
-            `Kategori: ${category}\n\n` +
-            `Model: ${data.model}\n` +
-            `Tanggal dasar model: ${data.base_date}\n\n` +
-            "Catatan: angka ini merupakan prediksi harian, bukan prediksi khusus per jam.";
     } catch (error) {
-        console.error(error);
-        lastPrediction = null;
-        resultBox.textContent =
-            "Gagal mengambil prediksi dari server. Periksa koneksi internet atau coba lagi.";
-    } finally {
-        predictBtn.disabled = false;
+        console.error("Gagal mengambil prediksi:", error);
+        return null;
     }
-});
+}
 
 // DAFTAR DAN PENYIMPANAN KEGIATAN
 function ambilKegiatan() {
@@ -453,9 +405,13 @@ function tampilkanKegiatan() {
 
     activities.forEach((activity, index) => {
         const item = document.createElement("li");
+        const ringkasanPrediksi = Number.isFinite(Number(activity.rain)) && activity.rain !== null
+            ? `${activity.category || "Prediksi hujan"} — ${Number(activity.rain).toFixed(2)} mm`
+            : "Prediksi belum tersedia";
+
         item.textContent =
             `${activity.name} — ${activity.date}, ${activity.start}–${activity.end} | ` +
-            `${activity.location} | ${activity.category || "Belum diprediksi"}`;
+            `${activity.location || "Lokasi tidak diisi"} | ${ringkasanPrediksi}`;
 
         const removeBtn = document.createElement("button");
         removeBtn.textContent = "Hapus";
@@ -473,7 +429,7 @@ function tampilkanKegiatan() {
     });
 }
 
-saveBtn?.addEventListener("click", () => {
+saveBtn?.addEventListener("click", async () => {
     const name = nameInput.value.trim();
     const date = dateInput.value;
     const start = startInput.value;
@@ -490,23 +446,38 @@ saveBtn?.addEventListener("click", () => {
         return;
     }
 
-    const activities = ambilKegiatan();
+    saveBtn.disabled = true;
+    resultBox.textContent = "Menyimpan kegiatan dan mengambil prediksi hujan...";
 
-    activities.push({
-        name,
-        date,
-        start,
-        end,
-        location,
-        category: lastPrediction?.date === date ? lastPrediction.category : null,
-        rain: lastPrediction?.date === date ? lastPrediction.rain : null
-    });
+    try {
+        const prediction = await ambilPrediksiTanggal(date);
+        const activities = ambilKegiatan();
 
-    localStorage.setItem("rainplan_activities", JSON.stringify(activities));
-    tampilkanKegiatan();
-    resultBox.textContent = "Kegiatan berhasil disimpan!";
+        activities.push({
+            name,
+            date,
+            start,
+            end,
+            location,
+            category: prediction?.category || null,
+            rain: prediction?.rain ?? null,
+            model: prediction?.model || null,
+            base_date: prediction?.base_date || null
+        });
+
+        localStorage.setItem("rainplan_activities", JSON.stringify(activities));
+        tampilkanKegiatan();
+
+        resultBox.textContent = prediction
+            ? `Kegiatan berhasil disimpan! Prediksi: ${prediction.category} (${prediction.rain.toFixed(2)} mm).`
+            : "Kegiatan berhasil disimpan, tetapi prediksi untuk tanggal ini belum tersedia.";
+    } catch (error) {
+        console.error(error);
+        resultBox.textContent = "Kegiatan gagal disimpan. Silakan coba lagi.";
+    } finally {
+        saveBtn.disabled = false;
+    }
 });
-
 
 // PILIH KARAKTER
 
